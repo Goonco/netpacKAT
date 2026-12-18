@@ -1,0 +1,70 @@
+% CSE 595 NLP final report, Fall 2026, Team 40.
+% Keep the main report within 8 pages, excluding references and appendices.
+\documentclass[11pt]{article}
+
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{tikz}
+
+\usepackage{amsmath,amssymb}
+\usepackage{stmaryrd}
+\usepackage{graphicx}
+
+\usepackage{tcolorbox}
+
+\newtcolorbox{codeblock}{
+    colback=black!3,
+    colframe=black!20,
+    boxrule=0.4pt,
+    arc=2pt,
+    boxsep=0pt,
+    left=6pt,
+    right=6pt,
+    top=5pt,
+    bottom=5pt,
+    before skip=8pt,
+    after skip=8pt,
+    fontupper=\small
+}
+
+\graphicspath{{figures/}}
+
+\title{Do Type Annotations Help LLMs Repair Reachability Bugs?}
+\author{Matthew Song \\
+  Team 40 \\
+  University of Michigan \\
+  Ann Arbor, MI, USA \\
+  \texttt{songkh@umich.edu}}
+
+\hypersetup{
+  pdftitle={Do Type Annotations Help LLMs Repair Reachability Bugs?},
+  pdfauthor={Matthew Song}
+}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/methodology}
+\input{sections/experimental-setup}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\bibliography{references}
+
+\appendix
+\input{appendix/prompts}
+\input{appendix/examples}
+
+\end{document}

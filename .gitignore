@@ -1,0 +1,55 @@
+# macOS
+.DS_Store
+
+# Rust
+target/
+
+# LaTeX
+out/
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.synctex.gz(busy)
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.xdv
+*.dvi
+*.idx
+*.ind
+*.ilg
+*.latexmk
+*.auxlock
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

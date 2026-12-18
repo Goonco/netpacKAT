@@ -1,0 +1,172 @@
+{
+  "id": "rewrite-next-hop-mac/chain-04/order-3",
+  "seed": "rewrite-next-hop-mac",
+  "chain": 4,
+  "order": 3,
+  "parent_id": "rewrite-next-hop-mac/chain-04/order-2",
+  "mutations": [
+    {
+      "detail": {
+        "Hex": "02000000009E"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Ipv4": "196.51.100.20"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Hex": "020000000005"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 3,
+      "policy_path": []
+    }
+  ],
+  "specification": "On untagged Ethernet, accept only IPv4 frames (EtherType 0x0800) for\n198.51.100.10 or 198.51.100.20. Set the destination MAC to 02:00:00:00:00:EA\nfor the first address and 02:00:00:00:00:BE for the second. Set the source\nMAC to 02:00:00:00:00:01 in both cases. Preserve all other fields and drop\nall unmatched frames.",
+  "correct": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let ipv4_frame = eth_type_96_112 ~ 0x0800 in (let mac_dst_0_48 = &x[0..48] in (let ip_dst_240_272 = &x[240..272] in (let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in (let west = (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE) in (let mac_src_48_96 = &x[48..96] in (let local_source = mac_src_48_96 := 0x020000000001 in (let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE))) ; mac_src_48_96 := 0x020000000001) in main)))))))))",
+    "netpackat": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA in\nlet west : Ethernet<IPv4> = ip_dst ~ 198.51.100.20 ; mac_dst := 0x0200000000BE in\nlet local_source : Ethernet = mac_src := 0x020000000001 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) ; local_source in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let ipv4_frame = eth_type_96_112 ~ 0x0800 in (let mac_dst_0_48 = &x[0..48] in (let ip_dst_240_272 = &x[240..272] in (let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in (let west = (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E) in (let mac_src_48_96 = &x[48..96] in (let local_source = mac_src_48_96 := 0x020000000005 in (let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E))) ; mac_src_48_96 := 0x020000000005) in main)))))))))",
+    "netpackat": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA in\nlet west : Ethernet<IPv4> = ip_dst ~ 196.51.100.20 ; mac_dst := 0x02000000009E in\nlet local_source : Ethernet = mac_src := 0x020000000005 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) ; local_source in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-next-hop-mac/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "27a824e15a3630a9ca5ad0896cf494c428e4d3f9651f1471152cb2d5c40e8d4d",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in (let ipv4_frame = eth_type_96_112 ~ 0x0800 in (let mac_dst_0_48 = &x[0..48] in (let ip_dst_240_272 = &x[240..272] in (let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in (let west = (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E) in (let mac_src_48_96 = &x[48..96] in (let local_source = mac_src_48_96 := 0x020000000005 in (let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E))) ; mac_src_48_96 := 0x020000000005) in main)))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in (let ipv4_frame = eth_type_96_112 ~ 0x0800 in (let mac_dst_0_48 = &x[0..48] in (let ip_dst_240_272 = &x[240..272] in (let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in (let west = (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E) in (let mac_src_48_96 = &x[48..96] in (let local_source = mac_src_48_96 := 0x020000000005 in (let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 196.51.100.20 ; mac_dst_0_48 := 0x02000000009E))) ; mac_src_48_96 := 0x020000000005) in main)))))))))",
+      "input_tokens": 1321,
+      "output_tokens": 409,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-next-hop-mac/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "2aba404cbef1495796ed2f840feaaee5bbfa8e1cb1a457856e7e1dee24da4027",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA in\nlet west : Ethernet<IPv4> = ip_dst ~ 196.51.100.20 ; mac_dst := 0x02000000009E in\nlet local_source : Ethernet = mac_src := 0x020000000005 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) ; local_source in\nmain",
+      "patch": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA in\nlet west : Ethernet<IPv4> = ip_dst ~ 196.51.100.20 ; mac_dst := 0x02000000009E in\nlet local_source : Ethernet = mac_src := 0x020000000005 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) ; local_source in\nmain",
+      "input_tokens": 1026,
+      "output_tokens": 252,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-next-hop-mac/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "27a824e15a3630a9ca5ad0896cf494c428e4d3f9651f1471152cb2d5c40e8d4d",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n(let ipv4_frame = eth_type_96_112 ~ 0x0800 in\n(let mac_dst_0_48 = &x[0..48] in\n(let ip_dst_240_272 = &x[240..272] in\n(let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in\n(let west = (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE) in\n(let mac_src_48_96 = &x[48..96] in\n(let local_source = mac_src_48_96 := 0x020000000001 in\n(let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE))) ; mac_src_48_96 := 0x020000000001) in main)))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n(let ipv4_frame = eth_type_96_112 ~ 0x0800 in\n(let mac_dst_0_48 = &x[0..48] in\n(let ip_dst_240_272 = &x[240..272] in\n(let east = (ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) in\n(let west = (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE) in\n(let mac_src_48_96 = &x[48..96] in\n(let local_source = mac_src_48_96 := 0x020000000001 in\n(let main = ((eth_type_96_112 ~ 0x0800 ; ((ip_dst_240_272 ~ 198.51.100.10 ; mac_dst_0_48 := 0x0200000000EA) + (ip_dst_240_272 ~ 198.51.100.20 ; mac_dst_0_48 := 0x0200000000BE))) ; mac_src_48_96 := 0x020000000001) in main)))))))))",
+      "input_tokens": 1321,
+      "output_tokens": 407,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-next-hop-mac/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "2aba404cbef1495796ed2f840feaaee5bbfa8e1cb1a457856e7e1dee24da4027",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA ; mac_src := 0x020000000001 in\nlet west : Ethernet<IPv4> = ip_dst ~ 198.51.100.20 ; mac_dst := 0x0200000000BE ; mac_src := 0x020000000001 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) in\nmain",
+      "patch": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet ipv4_frame : Ethernet = eth_type ~ 0x0800 in\nlet east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA ; mac_src := 0x020000000001 in\nlet west : Ethernet<IPv4> = ip_dst ~ 198.51.100.20 ; mac_dst := 0x0200000000BE ; mac_src := 0x020000000001 in\nlet main : Ethernet<IPv4> = ipv4_frame ; (east + west) in\nmain",
+      "input_tokens": 1026,
+      "output_tokens": 260,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

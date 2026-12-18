@@ -1,0 +1,12 @@
+packet H {
+  tag: bits[8]
+} in
+packet A {
+  f: bits[8]
+} in
+packet B {
+  f: bits[8]
+} in
+
+let p : H<A> & H<B> = f ~ 1 in
+p

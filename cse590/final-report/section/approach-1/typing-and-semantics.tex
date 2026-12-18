@@ -1,0 +1,93 @@
+\subsection{Typing and Semantics of Focus}
+Our design draws on records and subtyping in the simply typed lambda calculus~\citep{pierce2002}. We extend the core policy grammar of \citet{anderson2014netkat} with one construct: the focus operation.
+\[
+	p ::= \cdots \mid f\ \mathsf{as}\ T\ \{p\}
+\]
+The operation interprets field $f$ as a packet of named type $T$ and runs $p$ on that packet. We use $N$ for a packet type name and $n$ for a bit width.
+\[ \tau ::= \ \mathtt{bits}_n\ |\ \mathtt{ip4\_addr}\ |\ \mathtt{MAC\_addr}\ |\ N\ |\ N \to N\ |\ \mathtt{any} \]
+where $N$ is a named packet type.
+
+The name context $\Sigma$ maps each packet name to its field declarations. The field context $\Gamma$ lists the fields available to the current policy.
+\[
+	\Gamma ::= \cdot \mid \Gamma, f:\tau
+	\qquad \Sigma(N)=\{f_1:\tau_1,\ldots,f_k:\tau_k\}
+\]
+A policy on $N$ has type $N\to N$ because the operations preserve the packet's declared type.
+
+\subsubsection{Type Rules}
+
+We define the following syntactic type rules.
+
+\[
+	\begin{prooftree}
+		\infer0[\textsc{T-Pass}]{\Gamma \vdash \mathtt{1}: \tau \to \tau}
+	\end{prooftree}
+	\qquad
+	\begin{prooftree}
+		\infer0[\textsc{T-Drop}]{\Gamma \vdash \mathtt{0}: \tau \to \tau}
+	\end{prooftree}
+\]
+\[
+	\begin{prooftree}
+		\hypo {\Gamma \vdash f: \tau'}
+		\hypo {\Gamma \vdash n: \tau'}
+		\infer2[\textsc{T-Test}] {\Gamma \vdash f = n: \tau \to \tau}
+	\end{prooftree}
+	\qquad
+	\begin{prooftree}
+		\hypo {\Gamma \vdash f: \tau'}
+		\hypo {\Gamma \vdash n: \tau'}
+		\infer2[\textsc{T-Assign}]{\Gamma \vdash f \gets n: \tau \to \tau}
+	\end{prooftree}
+\]
+\[
+	\begin{prooftree}
+		\hypo{\Gamma \vdash p: \tau \to \tau}
+		\hypo{\Gamma \vdash q: \tau \to \tau}
+		\infer2[\textsc{T-Plus}]{\Gamma \vdash p+q: \tau \to \tau}
+	\end{prooftree}
+	\qquad
+	\begin{prooftree}
+		\hypo{\Gamma \vdash p: \tau \to \tau}
+		\hypo{\Gamma \vdash q: \tau\to\tau}
+		\infer2[\textsc{T-Seq}]{\Gamma \vdash p \cdot q: \tau \to \tau}
+	\end{prooftree}
+\]
+\[
+	\begin{prooftree}
+		\hypo {\Gamma \vdash a: \tau \to \tau}
+		\infer1[\textsc{T-Neg}]{\Gamma \vdash \neg a: \tau \to \tau}
+	\end{prooftree}
+	\qquad
+	\begin{prooftree}
+		\hypo{\Gamma \vdash p: \tau \to \tau}
+		\infer1[\textsc{T-Star}]{\Gamma \vdash p^*: \tau \to \tau}
+	\end{prooftree}
+\]
+\[
+	\begin{prooftree}
+		\infer0[\textsc{T-Dup}]{\Gamma \vdash \textsf{dup}: \tau \to \tau}
+	\end{prooftree}
+	\qquad
+	\begin{prooftree}
+		\hypo{\Gamma \vdash f: \tau'}
+		\hypo{\Sigma(\textsf{T}) \vdash p: \textsf{T} \to \textsf{T}}
+		\hypo{\mathsf{T} <: \tau'}
+		\infer3[\textsc{T-Focus}]{\Gamma \vdash f \textsf{ as T } \{ p \}: \tau \to \tau}
+	\end{prooftree}
+\]
+
+The \textsc{T-Focus} rule is the most interesting. The inner policy $p$ sees the fields of \textsf{T}. For example, if an Ethernet packet contains an IPv4 packet, we could write
+\[
+	\textsf{data as IPv4 } \{ p \}
+\]
+to run policy $p$, which expects an \textsf{IPv4} packet, on the \textsf{data} field of the Ethernet packet.
+
+\subsubsection{Packet Histories}
+Write $pk::h$ for a current packet $pk$ followed by its earlier history $h$, and $\langle\rangle$ for the empty list. Focus first evaluates $p$ on the field alone. For each resulting history $h'$, it reconstructs one outer packet per entry in $h'$ and appends the original tail $h$.
+\[ \llbracket f \textsf{ as T } \{ p \} \rrbracket\ (pk::h) = \bigcup_{h' \in \llbracket p \rrbracket(pk.f::\langle\rangle) } \{ [pk[f := x]\ |\ x \in h'] \concat h \} \]
+
+$\concat$ is the concatenation operator defined recursively as
+\[ (x::xs) \concat ys = x :: (xs \concat ys) \qquad \langle\rangle \concat ys = ys. \]
+
+The list comprehension preserves the order of $h'$. A failed address test yields no inner histories. A successful test yields the original payload, so reconstructing the frame preserves its EtherType and all earlier history entries.

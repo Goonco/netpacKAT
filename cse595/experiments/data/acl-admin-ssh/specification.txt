@@ -1,0 +1,4 @@
+On the management link, require TPID 0x8100, VLAN 40 and inner EtherType 0x0800.
+Only 10.40.0.5 and 10.40.0.6 may reach 10.40.1.10 on TCP destination port 22.
+Require IPv4 version/IHL 0x45 and TCP protocol 6. Assume unfragmented packets.
+Pass permitted traffic unchanged and drop everything else.

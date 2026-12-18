@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:">
+<title>NetPacKAT · Repair explorer</title>
+<style>
+:root {
+  --paper:#fff; --bg:#f7f8fa; --faint:#f2f4f8; --rule:#dfe3ea;
+  --ink:#172238; --gray:#58667c; --accent:#5142c2; --tint:#eeecff;
+  --good:#13705f; --warn:#994524; --low:#fdf1e9; --high:#e7f6f2;
+  --num:#945120; --kw:#6941b7; --field:#136584;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#171b24;--bg:#12161d;--faint:#212835;--ink:#e5eaf3;--rule:#323b4a;--gray:#a5afc2;
+    --accent:#bbb2ff;--tint:#302b53;--good:#76d5bf;--warn:#ffba92;--low:#3a2924;--high:#173632;
+    --num:#ffb98b;--kw:#c1a8ff;--field:#74cee9;color-scheme:dark}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,pre{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search]{border:1px solid var(--rule);border-radius:7px;background:var(--paper);padding:6px 10px;min-width:0}
+button,select,summary,label[for],input[type=checkbox]{cursor:pointer}
+button{font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:disabled{opacity:.43;cursor:default}
+button:hover:enabled,select:hover{background:var(--faint)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{height:17px;width:17px;vertical-align:middle;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.row,header,nav,.segment,.heading,.tools,.meta,.column,.filter{display:flex;align-items:center;gap:10px}
+.space{flex:1}
+.muted,small{color:var(--gray)}
+header{height:60px;padding:0 22px;border-bottom:1px solid var(--rule);font-size:13px}
+header strong{font-size:17px;letter-spacing:-.4px}
+.brand{width:29px;height:29px;color:var(--accent);stroke-width:2.25}
+header .row{gap:8px}
+.divider{display:inline-block;height:18px;border-left:1px solid var(--rule);margin:0 4px}
+.ghost{border-color:transparent;background:transparent;padding:5px;color:var(--gray)}
+#summary{font-size:13px}
+#pick{margin:12vh auto 0;width:min(460px,90%);padding:30px;border:1px solid var(--rule);border-radius:14px}
+#pick h1{margin:12px 0}
+#pick p{color:var(--gray);margin:8px 0 18px}
+.action:hover:enabled,.action{display:inline-flex;padding:8px 14px;background:var(--accent);color:var(--paper);border-radius:7px;font-weight:600}
+#error{padding:14px;color:var(--warn);background:var(--low);overflow-wrap:anywhere}
+#app{display:flex;height:calc(100dvh - 60px)}
+aside{width:244px;flex:none;background:var(--bg);border-right:1px solid var(--rule);display:flex;flex-direction:column}
+.filters{padding:17px 14px 12px;display:grid;gap:10px;border-bottom:1px solid var(--rule)}
+.filters b{font-size:15px}
+#count{font-size:12px;color:var(--gray)}
+input[type=search]{width:100%;font-size:13px;padding:8px 10px}
+.filter{gap:6px}
+.filter select{padding:7px 5px;font-size:12px;flex:1}
+#status{flex:1.55}
+#list{overflow-y:auto;padding:7px;scrollbar-width:thin}
+#list button{display:block;width:100%;text-align:left;font-weight:500;font-size:13px;padding:10px 9px;background:transparent;border-color:transparent;overflow-wrap:anywhere}
+#list button:hover{background:var(--faint)}
+#list button[aria-current]{background:var(--tint);color:var(--accent);font-weight:650}
+#list small{display:flex;align-items:center;font-size:11.5px;font-weight:400;gap:5px;margin-top:3px}
+#list button[aria-current] small{color:inherit}
+#list i{margin-left:auto;color:var(--warn);font-style:normal}
+#list .case-score{margin-left:auto;font-weight:550}
+#list .case-score.match{color:var(--good)}
+#workspace{min-width:0;flex:1;overflow:auto}
+#scores{flex:none;min-width:0;margin:16px 24px 0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:13px}
+#scores summary{padding:10px 14px;background:var(--bg);font-weight:650}
+#scores summary::marker{color:var(--gray)}
+#overall{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-left:14px;font-weight:500}
+.score-grid{overflow:auto;max-height:30vh}
+.score-grid table{width:100%;border-collapse:collapse;text-align:left}
+.score-grid th,.score-grid td{padding:6px 14px;border-top:1px solid var(--rule)}
+.score-grid thead th{font-size:12px;color:var(--gray);background:var(--paper);position:sticky;top:0}
+.score-grid tbody th{font-weight:550;overflow-wrap:anywhere;min-width:140px}
+.score-grid td{width:34%;white-space:nowrap}
+.score-grid td+td,.score-grid th+th,.score-grid th+td{border-left:1px solid var(--rule)}
+.score-cell{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.score-cell strong{min-width:9ch}
+.score-cell .muted{margin-left:auto;font-size:12px}
+.score-cell .exact{flex-basis:100%;color:var(--gray);font-size:12px}
+#diagnostic{font-size:13px;overflow-wrap:anywhere;margin-bottom:8px}
+.rate{color:var(--good);font-weight:650}
+.verdict{margin-left:auto;font-size:12px;font-weight:650;border-radius:5px;padding:2px 8px;color:var(--gray);background:var(--faint)}
+[data-verdict="correct"]{color:var(--good)}
+[data-verdict="wrong"]{color:var(--warn)}
+.verdict[data-verdict="correct"]{background:var(--high)}
+.verdict[data-verdict="wrong"]{background:var(--low)}
+.symbol{font-size:13px;font-weight:700}
+@media(max-width:1150px){
+  #scores{margin:12px 16px 0}
+  .score-grid th,.score-grid td{padding:6px 9px}
+  .score-cell{gap:6px}
+}
+@media(max-width:760px){
+  #scores{margin:12px 12px 0}
+  #overall{display:flex;margin:4px 0 0;gap:3px 9px}
+  .score-cell{display:grid;gap:0}
+  .score-cell .muted{margin:0}
+  .score-grid tbody th{min-width:100px}
+  .score-grid th,.score-grid td{padding:5px 7px}
+}
+main{max-width:2100px;padding:20px 24px 24px;margin:auto}
+#empty{padding:30px;color:var(--gray)}
+.heading,.tools,.meta{flex-wrap:wrap}
+h1{font-size:23px;font-weight:650;letter-spacing:-.65px;line-height:1.3;overflow-wrap:anywhere}
+.tag{color:var(--gray);font-size:12px;padding:4px 8px;border-radius:5px;background:var(--faint);font-weight:550}
+#historyBtn{font-size:12px;background:var(--tint);color:var(--accent);border:0;padding:5px 9px}
+nav{gap:5px}
+nav button{padding:6px}
+#position{font-size:13px;margin-right:6px;color:var(--gray)}
+.spec{padding:16px 0 18px;max-width:115ch}
+h2{font-size:13px;font-weight:650;display:flex;align-items:center;gap:6px}
+.spec p{font-size:14px;line-height:1.6;margin-top:4px;overflow-wrap:anywhere}
+.tools{border-top:1px solid var(--rule);padding:13px 0;gap:16px}
+.tools,.meta,dialog{font-size:13px}
+.segment{background:var(--faint);border-radius:8px;padding:3px;gap:1px;flex-wrap:wrap}
+.segment button{font-size:13px;padding:5px 11px;color:var(--gray);background:transparent;border:1px solid transparent;border-radius:6px}
+.segment button[aria-pressed=true]{background:var(--paper);color:var(--accent);border-color:var(--rule);box-shadow:0 1px 2px #0000000a}
+.tools label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--gray)}
+input[type=checkbox]{accent-color:var(--accent);margin:0;width:15px;height:15px}
+.tools label:has(:disabled){opacity:.5}
+.compare{border-radius:10px;border:1px solid var(--rule);overflow:hidden}
+#columns,#code{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#columns{background:var(--bg);border-bottom:1px solid var(--rule)}
+.column{padding:10px 13px;gap:7px;font-size:13px;font-weight:650;min-height:42px}
+.column+.column,.line:not(:nth-child(3n+1)){border-left:1px solid var(--rule)}
+.column:nth-child(1) svg{color:var(--field)}
+.column:nth-child(2) svg{color:var(--warn)}
+.column:nth-child(3) svg{color:var(--good)}
+.column small{font-weight:400;font-size:11px;margin-left:auto}
+.line{font:12.5px/1.64 var(--mono);min-width:0;display:flex;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 10px 1px 0;tab-size:2}
+.line::before{content:attr(data-n);min-width:24px;text-align:right;color:var(--gray);font-size:11px;line-height:20.5px;margin-right:10px;user-select:none}
+.line>span{min-width:0}
+#code{padding:9px 0}
+#code pre{min-width:0;padding:4px 12px}
+#code pre+pre{border-left:1px solid var(--rule)}
+.line.changed:nth-child(3n+1){background:var(--tint)}
+.line.changed:nth-child(3n+2){background:var(--low)}
+.line.changed:nth-child(3n){background:var(--high)}
+.line.gap{background:repeating-linear-gradient(-45deg,transparent,transparent 5px,var(--faint) 5px,var(--faint) 6px)}
+.kw{color:var(--kw);font-weight:550}.num{color:var(--num)}.field{color:var(--field)}
+.note{font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--gray);padding:12px;grid-column:1/-1}
+.meta{padding:12px 0;gap:12px;color:var(--gray)}
+.meta strong{font-weight:600;color:var(--ink)}
+.bad{color:var(--warn);background:var(--low);border-radius:4px;padding:2px 6px}
+#rawBtn{color:var(--accent);font-size:12px}
+footer{font-size:12px;color:var(--gray);padding:8px 0 12px;border-top:1px solid var(--rule)}
+dialog{width:min(90vw,840px);padding:0;max-height:85dvh;border:1px solid var(--rule);border-radius:14px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#10172b66}
+dialog .row{position:sticky;top:0;background:var(--paper);padding:12px 18px;border-bottom:1px solid var(--rule)}
+dialog h2{font-size:15px}
+pre{font:12.5px/1.65 var(--mono);padding:16px 20px;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog summary{padding:12px 20px;color:var(--accent);background:var(--bg)}
+@media(min-width:961px){#workspace{display:flex;flex-direction:column}main{display:flex;flex-direction:column;width:100%;flex:1;margin:0 auto}.compare{overflow:auto;min-height:230px;flex:1}#columns{position:sticky;top:0;z-index:1}footer{padding-bottom:0}}
+@media(max-width:1150px){aside{width:216px}main{padding:16px}.tools{gap:9px}.column small{display:none}.line{font-size:12px}.tools .row{gap:5px}}
+@media(max-width:960px){aside{position:absolute;left:0;z-index:2;width:min(320px,92vw);height:calc(100dvh - 60px);box-shadow:8px 8px 30px #14214220}header{padding:0 12px}.tools{font-size:12px}.tools .space{display:none}}
+@media(max-width:760px){header .divider,header .subtitle,#summary,.tools .row>span{display:none}main{padding:14px 12px}.heading{gap:6px}.heading h1{width:100%;font-size:20px}.tag{font-size:11px;padding:4px}.tools{gap:8px}.compare{overflow-x:auto;max-height:64vh}#columns,#code{min-width:850px}#columns{position:sticky;top:0}.meta{gap:8px}.meta .space{display:none}.segment button{padding:6px 8px}.spec{padding:12px 0}.tools label{min-height:32px}button{min-height:34px}}
+</style>
+</head>
+<body>
+<header>
+  <button id="sidebar" class="ghost" aria-label="Toggle cases" aria-controls="cases" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <svg class="brand" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10 16 3l13 7-13 7zM3 16l13 7 13-7M3 22l13 7 13-7"/></svg>
+  <strong>NetPacKAT</strong><span class="divider"></span><span class="subtitle muted">Repair explorer</span>
+  <span class="space"></span><span id="summary" class="muted"></span>
+  <button id="change" hidden>Open folder</button>
+</header>
+<div id="error" role="alert" hidden></div>
+<section id="pick" hidden>
+  <h1>Open repair results</h1>
+  <p>Choose <b>analysis/greatlakes/</b>, the folder containing <code>index.json</code> and <code>cases/</code>. Files stay on this device.</p>
+  <button id="choose" class="action">Choose folder</button>
+</section>
+<input hidden id="folder" type="file" webkitdirectory multiple>
+<div id="app" hidden>
+  <aside id="cases">
+    <div class="filters">
+      <div class="row"><b>Cases</b><span class="space"></span><span id="count"></span></div>
+      <input id="query" type="search" placeholder="Search ID or mutation" aria-label="Search ID or latest mutation">
+      <div class="filter">
+        <select id="order" aria-label="Mutation order"></select>
+        <select id="status" aria-label="Response filter"></select>
+      </div>
+    </div>
+    <div id="list" aria-label="Case list"></div>
+  </aside>
+  <div id="workspace">
+    <details id="scores" open>
+      <summary>KATch² · Semantic equivalence <span id="overall"></span></summary>
+      <div class="score-grid">
+        <table aria-label="Semantically correct repairs across all cases by model and language">
+          <thead><tr>
+            <th scope="col">Model</th>
+            <th scope="col">NetKAT</th>
+            <th scope="col">NetPacKAT</th>
+          </tr></thead>
+          <tbody id="scoreRows"></tbody>
+        </table>
+      </div>
+    </details>
+    <div id="empty" hidden>No matching cases. Try another search or filter.</div>
+    <main hidden>
+      <div class="heading">
+        <h1 id="seed" aria-live="polite"></h1>
+        <span class="tag" id="chain"></span><span class="tag" id="depth"></span>
+        <button id="historyBtn" title="View mutation history"></button>
+        <div class="space"></div>
+        <nav aria-label="Browse cases">
+          <span id="position"></span>
+          <button id="prev" aria-label="Previous case" title="Previous case (←)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button id="next" aria-label="Next case" title="Next case (→)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </nav>
+      </div>
+      <section class="spec">
+        <h2>Specification</h2>
+        <p id="spec"></p>
+      </section>
+      <div class="tools">
+        <div class="row"><span class="muted">Model</span><div class="segment" id="models" role="group" aria-label="Model"></div></div>
+        <div class="row"><span class="muted">Language</span><div class="segment" id="languages" role="group" aria-label="Language"></div></div>
+        <div class="space"></div>
+        <label><input type="checkbox" id="changes">Changes only</label>
+        <label><input type="checkbox" id="source">Source text</label>
+      </div>
+      <section class="compare" aria-label="Policy comparison" tabindex="0">
+        <div id="columns">
+          <div class="column"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 14h5"/></svg>Correct<small>Reference</small></div>
+          <div class="column"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 9v4M12 16v.2"/></svg>Buggy<small>Input</small></div>
+          <div class="column"><svg viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12H4zM13 6l5 5"/></svg>Patched<span id="patchLabel" class="verdict" aria-live="polite"></span></div>
+        </div>
+        <div id="code"></div>
+      </section>
+      <div class="meta">
+        <button id="rawBtn">Raw response ↗</button>
+        <span id="finish"></span><span id="tokens"></span><span id="same"></span>
+        <div class="space"></div><span id="caseID"></span>
+      </div>
+      <div id="diagnostic" aria-live="polite"></div>
+      <footer id="note"></footer>
+    </main>
+  </div>
+</div>
+<dialog id="detail">
+  <div class="row"><h2 id="dialogTitle"></h2><span class="space"></span><button id="close" aria-label="Close">✕</button></div>
+  <pre id="content"></pre>
+  <details id="metadata"><summary>Generation metadata</summary><pre id="info"></pre></details>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const main = document.querySelector("main");
+const compare = document.querySelector(".compare");
+const narrow = matchMedia("(max-width: 960px)");
+let index, read, current, filtered, activeID, activeButton;
+let run, language = "netpackat", request = 0, lastFilter = "";
+const flags = {
+  correct:"Correct", wrong:"Wrong", semantic_only:"Semantic only", exact_match:"Exact match",
+  same_as_buggy:"Equivalent to buggy", different:"Different from both",
+  parse_error:"Parse error", type_error:"Type error", transpile_error:"Transpile error",
+  desugar_error:"Desugar error", length:"Token limit", unchanged:"Unchanged text",
+  empty:"Empty", missing:"Missing"
+};
+const number = n => n.toLocaleString("en-US");
+const pad = n => String(n).padStart(2, "0");
+const make = (tag, text, style) => {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (style) el.className = style;
+  return el;
+};
+
+function error(message) {
+  $("error").hidden = !message;
+  $("error").textContent = message || "";
+}
+function sidebar(show) {
+  $("cases").hidden = !show;
+  $("sidebar").setAttribute("aria-expanded", String(show));
+}
+$("sidebar").onclick = () => sidebar($("cases").hidden);
+narrow.onchange = () => sidebar(!narrow.matches);
+$("workspace").onclick = () => { if (narrow.matches) sidebar(false); };
+$("choose").onclick = $("change").onclick = () => $("folder").click();
+
+// On file:// the browser needs a user-selected directory. Keep file handles
+// only, then read one JSON document per selection, exactly as in HTTP mode.
+$("folder").onchange = () => {
+  const files = new Map();
+  for (const file of $("folder").files) {
+    const path = file.webkitRelativePath.split("/").slice(1).join("/");
+    if (path.endsWith(".json")) files.set(path, file);
+  }
+  const prefix = files.has("index.json") ? "" : "greatlakes/";
+  $("folder").value = "";
+  openDataset(async path => {
+    const file = files.get(prefix + path);
+    if (!file) throw Error("Could not find " + path + ". Select analysis/greatlakes/ after running python -m analysis.parse_results from experiments/.");
+    return JSON.parse(await file.text());
+  });
+};
+
+async function readHTTP(path) {
+  const response = await fetch("greatlakes/" + path, {cache:"no-store"});
+  if (!response.ok) throw Error(path + " · HTTP " + response.status);
+  return response.json();
+}
+
+function segment(box, value, label, title, onClick) {
+  const button = make("button", label);
+  button.value = value;
+  button.title = title;
+  button.onclick = onClick;
+  box.append(button);
+}
+
+// The semantic score includes invalid patches in the denominator.
+function showScore(target, {correct, wrong, missing, exact_match}) {
+  const total = correct + wrong;
+  const rate = total ? (100 * correct / total).toFixed(2) + "%" : "—";
+  target.replaceChildren(
+    make("strong", number(correct) + " / " + number(total) + " correct"),
+    make("span", rate, "rate"),
+    make("span", number(wrong) + " wrong", "muted")
+  );
+  if (missing) target.append(make("span", number(missing) + " missing", "muted"));
+  target.append(make("span", "Exact match · " + number(exact_match) + " / " + number(total), "exact"));
+}
+
+function renderSummary() {
+  showScore($("overall"), index.counts);
+  $("scoreRows").replaceChildren();
+  for (const [model, scores] of Object.entries(index.summary)) {
+    const tr = make("tr");
+    const name = make("th", model);
+    name.scope = "row";
+    tr.append(name);
+    for (const lang of ["netkat", "netpackat"]) {
+      const cell = make("td");
+      const values = make("div", null, "score-cell");
+      showScore(values, scores[lang]);
+      cell.append(values);
+      tr.append(cell);
+    }
+    $("scoreRows").append(tr);
+  }
+}
+
+async function openDataset(reader) {
+  const ticket = ++request;
+  error("");
+  try {
+    const data = await reader("index.json");
+    if (ticket !== request) return;
+    if (data.version !== 3 || data.metric !== "semantic_equivalence" ||
+        !data.summary || !data.cases?.length || !data.runs?.length) {
+      throw Error("This index lacks KATch² scores. Run python -m analysis.parse_results in experiments/ and reopen analysis/greatlakes/.");
+    }
+    read = reader;
+    index = data;
+    run = index.runs[0].run;
+    activeID = current = activeButton = null;
+    renderSummary();
+    $("models").replaceChildren();
+    $("languages").replaceChildren();
+    for (const item of index.runs) {
+      const short = item.model.match(/(\d+(?:\.\d+)?B)(?:-|$)/i)?.[1] || item.model;
+      const condition = (item.shots ?? 0) + "-shot";
+      const repeated = index.runs.filter(r =>
+        r.model === item.model && (r.shots ?? 0) === (item.shots ?? 0)).length > 1;
+      const label = short + " · " + condition + (repeated ? " " + item.run.slice(0,6) : "");
+      segment($("models"), item.run, label, item.model + " · " + condition + " · " + item.run, () => {
+        run = item.run;
+        render();
+      });
+    }
+    for (const name of ["NetKAT","NetPacKAT"]) {
+      segment($("languages"), name.toLowerCase(), name, name, () => {
+        language = name.toLowerCase();
+        render();
+      });
+      $("languages").lastElementChild.append(make("span", null, "symbol"));
+    }
+    $("query").value = "";
+    $("order").replaceChildren(new Option("All orders",""));
+    const orders = new Set(index.cases.map(c => c.order));
+    for (const n of [...orders].sort((a,b) => a-b)) $("order").add(new Option("Order " + n, n));
+    $("status").replaceChildren(new Option("All responses",""));
+    for (const [key,label] of Object.entries(flags)) {
+      if (index.counts[key]) $("status").add(new Option(label + " · " + index.counts[key], key));
+    }
+    $("summary").textContent = number(index.cases.length) + " cases  /  " +
+      number(index.counts.responses) + " responses";
+    $("pick").hidden = true;
+    $("sidebar").hidden = $("app").hidden = false;
+    $("change").hidden = reader === readHTTP;
+    sidebar(!narrow.matches);
+    filter();
+  } catch (e) {
+    if (ticket !== request) return;
+    $("app").hidden = true;
+    $("pick").hidden = false;
+    error(e.message);
+  }
+}
+
+function filter() {
+  const query = $("query").value.toLowerCase().trim();
+  const order = $("order").value, status = $("status").value;
+  filtered = index.cases.filter(c =>
+    (!query || (c.id + " " + c.mutation).toLowerCase().includes(query)) &&
+    (!order || String(c.order) === order) && (!status || c.flags[status]?.length)
+  );
+  $("count").textContent = filtered.length + " / " + index.cases.length;
+  const list = document.createDocumentFragment();
+  for (const c of filtered) {
+    const button = make("button", c.seed);
+    button.dataset.id = button.title = c.id;
+    const sub = make("small", "Chain " + pad(c.chain) + "  ·  Order " + c.order);
+    const issue = ["length", "missing", "empty"].find(key => c.flags[key]);
+    const correct = c.flags.correct?.length || 0;
+    const total = correct + (c.flags.wrong?.length || 0);
+    sub.append(make("span", correct + "/" + total + " correct", correct ? "case-score match" : "case-score"));
+    if (issue) button.append(make("i", " · " + flags[issue]));
+    button.append(sub);
+    list.append(button);
+  }
+  $("list").replaceChildren(list);
+  $("empty").hidden = filtered.length > 0;
+  if (!filtered.length) {
+    ++request;
+    current = null;
+    main.hidden = true;
+    error("");
+    return;
+  }
+  const selected = filtered.find(c => c.id === activeID) || filtered[0];
+  select(selected, lastFilter !== status);
+  lastFilter = status;
+}
+
+$("query").oninput = $("order").onchange = $("status").onchange = filter;
+$("list").onclick = e => {
+  const id = e.target.closest("button")?.dataset.id;
+  if (!id) return;
+  select(filtered.find(c => c.id === id), true);
+  if (narrow.matches) sidebar(false);
+};
+
+async function select(c, forceSlot = false) {
+  if (!c) return;
+  const changed = c.id !== activeID;
+  const ticket = ++request;
+  activeID = c.id;
+  error("");
+  activeButton?.removeAttribute("aria-current");
+  const pos = filtered.indexOf(c);
+  activeButton = $("list").children[pos];
+  activeButton.setAttribute("aria-current", "true");
+  activeButton.scrollIntoView({block:"nearest"});
+  $("prev").disabled = !pos;
+  $("next").disabled = pos === filtered.length - 1;
+  $("position").textContent = (pos + 1) + " / " + filtered.length;
+  const matches = c.flags[$("status").value];
+  if (matches && (changed || forceSlot) && !matches.some(m => m.run === run && m.language === language)) {
+    ({run, language} = matches[0]);
+  }
+  if (current?.id !== c.id) {
+    current = null;
+    main.hidden = true;
+    try {
+      if (!/^[\w-][\w.-]*\/chain-\d+\/order-\d+$/.test(c.id)) throw Error("Invalid case ID");
+      const data = await read("cases/" + c.id + ".json");
+      if (ticket !== request) return;
+      if (data.id !== c.id || !Array.isArray(data.responses) ||
+          data.responses.some(r => typeof r.semantic_match !== "boolean" ||
+            typeof r.exact_match !== "boolean" || !r.verification?.status)) {
+        throw Error("Case does not match the scored index. Regenerate the results and reopen the folder.");
+      }
+      current = data;
+    } catch (e) {
+      if (ticket === request) {
+        error(c.id + " · " + e.message);
+        sidebar(true);
+      }
+      return;
+    }
+  }
+  $("seed").textContent = c.seed;
+  $("chain").textContent = "Chain " + pad(c.chain);
+  $("depth").textContent = "Order " + c.order;
+  $("historyBtn").textContent = c.mutation + "  ↗";
+  $("spec").textContent = current.specification;
+  $("caseID").textContent = current.id;
+  main.hidden = false;
+  render();
+  if (changed) $("workspace").scrollTop = 0;
+}
+
+function move(offset) {
+  const pos = filtered.findIndex(c => c.id === activeID);
+  select(filtered[pos + offset]);
+}
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+document.addEventListener("keydown", e => {
+  if (!index || $("app").hidden || $("detail").open || e.target.matches("input,select") || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    move(e.key === "ArrowLeft" ? -1 : 1);
+  }
+  if (e.key === "Escape" && narrow.matches) sidebar(false);
+});
+
+function response(lang = language) {
+  return current.responses.find(r => r.run === run && r.language === lang);
+}
+function verdict(row) {
+  if (!row) return "missing";
+  return row.semantic_match ? "correct" : "wrong";
+}
+
+function renderDiagnostic(row) {
+  const panel = $("diagnostic");
+  panel.className = "muted";
+  if (!row) {
+    panel.textContent = "No response was recorded. Excluded from the score.";
+    return;
+  }
+  const {status, message} = row.verification;
+  if (status === "equivalent") {
+    panel.textContent = row.exact_match
+      ? "Equivalent to the reference · Exact text match"
+      : "Equivalent to the reference · Different source text";
+  } else if (message) {
+    panel.className = "bad";
+    panel.textContent = flags[status] + " · " + message;
+  } else {
+    panel.textContent = status === "same_as_buggy"
+      ? "The patch preserves the behavior of the buggy input."
+      : "The patch differs in behavior from both the reference and the buggy input.";
+  }
+}
+function showDetail(title, text, metadata) {
+  $("dialogTitle").textContent = title;
+  $("content").textContent = text;
+  $("metadata").hidden = !metadata;
+  $("metadata").open = false;
+  $("info").textContent = metadata ? JSON.stringify(metadata, null, 2) : "";
+  $("detail").showModal();
+  $("detail").scrollTop = 0;
+}
+$("close").onclick = () => $("detail").close();
+$("historyBtn").onclick = () => showDetail("Mutation history · " + current.id,
+  current.mutations.map((m,i) => "Order " + (i+1) + "   " + m.kind + "\n" +
+    JSON.stringify(m,null,2)).join("\n\n"));
+$("rawBtn").onclick = () => {
+  const {raw,patch,...metadata} = response();
+  showDetail("Raw response · " + metadata.model + " / " + language, raw, metadata);
+};
+
+// These transformations affect display only. Source text uses the stored strings.
+function lines(text) {
+  if (text == null || text === "") return [];
+  if (language === "netkat") text = text.replace(/\bin[ \t]+(?=\(?let\b|main\b)/g, "in\n");
+  return text.split(/\r?\n/).filter(s => s.trim());
+}
+function anchor(line) {
+  const cleaned = line.trim();
+  return cleaned.match(/^\(*\s*((?:packet|let)\s+\w+)\b/)?.[1] || cleaned;
+}
+
+// Align both outer columns against the buggy policy via longest common
+// subsequences. Keep insertions in gaps so no line is lost or reordered.
+function align(base, side) {
+  const a = base.map(anchor), b = side.map(anchor);
+  const lcs = Array.from({length:a.length+1}, () => new Uint32Array(b.length+1));
+  for (let i=a.length-1; i>=0; i--) {
+    for (let j=b.length-1; j>=0; j--) {
+      lcs[i][j] = a[i] === b[j] ? 1+lcs[i+1][j+1] : Math.max(lcs[i+1][j],lcs[i][j+1]);
+    }
+  }
+  const aligned = Array.from({length:a.length+1}, () => ({before:[]}));
+  let i = 0, j = 0;
+  while (j < b.length) {
+    if (i < a.length && a[i] === b[j]) aligned[i++].line = j++;
+    else if (i < a.length && lcs[i+1][j] > lcs[i][j+1]) i++;
+    else aligned[i].before.push(j++);
+  }
+  return aligned;
+}
+
+function* triplets(left, base, right) {
+  const a = align(base,left), b = align(base,right);
+  for (let i=0; i<=base.length; i++) {
+    for (let j=0; j<Math.max(a[i].before.length,b[i].before.length); j++) {
+      yield [a[i].before[j],undefined,b[i].before[j]];
+    }
+    if (i < base.length) yield [a[i].line,i,b[i].line];
+  }
+}
+
+function syntax(line) {
+  const span = make("span");
+  const tokens = /\b(let|in|packet|as|bits|ip4_addr|ip6_addr|mac_addr)\b|\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)*)\b|(&x|:=|~)/g;
+  let start = 0;
+  for (const m of line.matchAll(tokens)) {
+    span.append(line.slice(start,m.index), make("span",m[0],m[1] ? "kw" : m[2] ? "num" : "field"));
+    start = m.index + m[0].length;
+  }
+  span.append(line.slice(start));
+  return span;
+}
+
+function renderCode(row) {
+  const original = $("source").checked;
+  $("changes").disabled = original;
+  const texts = [current.correct[language],current.buggy[language],row?.patch];
+  compare.scrollTop = 0;
+  const disclaimer = " KATch² checks whether the symmetric difference with the reference is empty.";
+  if (original) {
+    $("code").replaceChildren(...texts.map(text => make("pre",text)));
+    $("note").textContent = "Stored line breaks are preserved. Long lines wrap to fit." + disclaimer;
+    return;
+  }
+  const columns = texts.map(lines);
+  const fragment = document.createDocumentFragment();
+  for (const nums of triplets(...columns)) {
+    const values = nums.map((n,i) => columns[i][n]);
+    const [left,base,right] = values.map(s => s?.trim());
+    const edits = [left !== base, left !== base || right !== base, right !== base];
+    if ($("changes").checked && !edits[1]) continue;
+    values.forEach((value,i) => {
+      const cell = make("div", null, "line");
+      if (value === undefined) cell.classList.add("gap");
+      else {
+        cell.dataset.n = nums[i]+1;
+        if (edits[i]) cell.classList.add("changed");
+        cell.append(syntax(value));
+      }
+      fragment.append(cell);
+    });
+  }
+  if (!fragment.childNodes.length) fragment.append(make("p","No differing lines in this view.","note"));
+  $("code").replaceChildren(fragment);
+  $("note").textContent = "Highlights compare each side with Buggy, ignoring blank lines and outer whitespace." + disclaimer;
+  const first = $("code").querySelector(".changed");
+  if (first && compare.clientHeight) {
+    const y = first.getBoundingClientRect().top - compare.getBoundingClientRect().top;
+    if (y > compare.clientHeight - 60) compare.scrollTop = Math.max(0,y - 110);
+  }
+}
+
+function render() {
+  if (!current) return;
+  for (const [id,value] of [["models",run],["languages",language]]) {
+    for (const btn of $(id).children) btn.setAttribute("aria-pressed",String(btn.value === value));
+  }
+  for (const btn of $("languages").children) {
+    const result = verdict(response(btn.value));
+    const symbol = btn.lastElementChild;
+    symbol.dataset.verdict = result;
+    symbol.textContent = {correct:"✓", wrong:"✕", missing:"—"}[result];
+    btn.title = btn.firstChild.textContent + " · " + flags[result];
+    btn.setAttribute("aria-label", btn.title);
+  }
+  const row = response();
+  $("rawBtn").disabled = !row;
+  $("finish").textContent = !row ? "Missing response" : row.finish === "length" ? "Token limit" : "Finish · " + row.finish;
+  $("finish").className = !row || row.finish === "length" ? "bad" : "";
+  $("tokens").textContent = row ? (row.input_tokens ?? "—") + " input  /  " + (row.output_tokens ?? "—") + " output tokens" : "";
+  $("same").textContent = row?.patch === current.buggy[language] ? "Unchanged text" : "";
+  const result = verdict(row);
+  $("patchLabel").dataset.verdict = result;
+  $("patchLabel").textContent = flags[result] + (row && !row.patch.trim() ? " · Empty" : "");
+  renderDiagnostic(row);
+  renderCode(row);
+}
+$("source").onchange = $("changes").onchange = render;
+if (location.protocol === "file:") $("pick").hidden = false;
+else openDataset(readHTTP);
+</script>
+</body>
+</html>

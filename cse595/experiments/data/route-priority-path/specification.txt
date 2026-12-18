@@ -1,0 +1,4 @@
+Switch metadata precedes each IPv4 packet. Accept input only on ports 1
+and 2. Direct packets with DSCP 46 or 34 to egress port 5. Direct all
+other DSCP values on those two inputs to egress port 9. Drop traffic
+from other inputs. Preserve the ingress port and every IPv4 field.

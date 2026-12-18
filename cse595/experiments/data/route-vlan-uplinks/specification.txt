@@ -1,0 +1,4 @@
+Switch metadata precedes a tagged Ethernet frame. Require TPID 0x8100.
+Send VLANs 100 and 101 to uplink 7 and VLAN 200 to uplink 8. Drop a frame
+if it arrived on its designated uplink. Drop all other VLANs and frames
+with a different TPID. Change only the egress port.

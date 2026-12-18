@@ -1,0 +1,4 @@
+For unfragmented IPv4 packets with version/IHL 0x45 and UDP protocol 17,
+set DSCP to 46 for destination ports 5004 and 5006. Set DSCP to 26 for
+destination ports 5005 and 5007. Drop all other packets. Preserve ECN
+and every other field. Checksum updates are handled separately.

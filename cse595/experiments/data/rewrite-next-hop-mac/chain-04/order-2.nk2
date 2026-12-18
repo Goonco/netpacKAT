@@ -1,0 +1,19 @@
+packet Ethernet {
+  mac_dst: bits[48]
+  mac_src: bits[48]
+  eth_type: bits[16]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+let ipv4_frame : Ethernet = eth_type ~ 0x0800 in
+let east : Ethernet<IPv4> = ip_dst ~ 198.51.100.10 ; mac_dst := 0x0200000000EA in
+let west : Ethernet<IPv4> = ip_dst ~ 196.51.100.20 ; mac_dst := 0x02000000009E in
+let local_source : Ethernet = mac_src := 0x020000000001 in
+let main : Ethernet<IPv4> = ipv4_frame ; (east + west) ; local_source in
+main

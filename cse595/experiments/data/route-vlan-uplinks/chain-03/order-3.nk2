@@ -1,0 +1,19 @@
+packet Switch {
+  ingress: bits[8]
+  egress: bits[8]
+} in
+packet TaggedEthernet {
+  macs: bits[96]
+  tpid: bits[16]
+  pcp: bits[3]
+  dei: bits[1]
+  vlan_id: bits[12]
+  eth_type: bits[16]
+} in
+let tagged : TaggedEthernet = tpid ~ 0x8100 in
+let staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in
+let guest : TaggedEthernet = vlan_id ~ 200 in
+let staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 135 ; egress := 7 in
+let guest_path : Switch<TaggedEthernet> = !ingress ~ 8 ; egress := 136 in
+let main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path) in
+main

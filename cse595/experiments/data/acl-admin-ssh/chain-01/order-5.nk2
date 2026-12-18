@@ -1,0 +1,27 @@
+packet TaggedEthernet {
+  macs: bits[96]
+  tpid: bits[16]
+  pcp: bits[3]
+  dei: bits[1]
+  vlan_id: bits[12]
+  eth_type: bits[16]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+packet TCP {
+  tcp_src: bits[16]
+  tcp_dst: bits[16]
+  rest_tcp: bits[128]
+} in
+let management : TaggedEthernet = eth_type ~ 0x0800 in
+let admins : IPv4 = ip_src ~ 10.40.0.5 in
+let server : IPv4 = ip_dst ~ 10.56.1.10 in
+let ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 18 in
+let main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in
+main

@@ -1,0 +1,3 @@
+On untagged Ethernet, accept only IPv4 frames (EtherType 0x0800, version/IHL 0x45)
+carrying UDP (protocol 17) to destination port 53 on either 10.1.0.53 or 10.2.0.53.
+Assume unfragmented traffic. Pass matching frames unchanged and drop all others.

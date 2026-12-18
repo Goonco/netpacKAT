@@ -1,0 +1,21 @@
+\section{Background}
+
+Network programming languages such as Frenetic let programmers compose forwarding policies and rely on a compiler to generate switch rules~\citep{foster2011frenetic,smolka2015compiler}. Both designs in this paper extend NetKAT, a language based on Kleene algebra with tests~\citep{anderson2014netkat}.
+
+\subsection{NetKAT Policies and Packet Histories}
+
+In NetKAT, every packet is a record over the same finite set of fields. A policy $p$ maps a nonempty packet history $H$ to a set of output histories $\llbracket p \rrbracket(H)$. We write $H=pk::h$, where $pk$ is the current packet and $h$ records earlier states.
+
+A predicate $a$ either returns the input history unchanged or drops it. The constants $1$ and $0$ always pass and always drop, respectively. A test $f=v$ passes when $pk.f=v$, and $\neg a$ reverses the outcome of $a$.
+
+An assignment $f\gets v$ updates only the current packet. The operation $\mathsf{dup}$ records a copy of that packet. For example, duplicating a packet before an update preserves the original value in the history.
+\[
+	\llbracket \mathsf{dup} \cdot (f\gets v) \rrbracket(pk::h)
+	= \{pk[f:=v]::pk::h\}.
+\]
+
+Sequential composition $p\cdot q$, written $p;q$ in code, runs $q$ on each output of $p$. Union $p+q$ collects the outputs of both policies, and $p^*$ allows zero or more repetitions of $p$.
+
+\subsection{Packet Layouts}
+
+Both approaches translate field accesses into operations on bits. A packet layout specifies which fields are available and where they occur. If a field occupies $[i,j)$ relative to a header that begins at bit $n$, it occupies $[n+i,n+j)$ in the enclosing packet. This distinction lets a policy refer to the same field even when the surrounding headers change.

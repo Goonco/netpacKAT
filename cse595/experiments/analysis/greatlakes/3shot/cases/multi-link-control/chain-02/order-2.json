@@ -1,0 +1,165 @@
+{
+  "id": "multi-link-control/chain-02/order-2",
+  "seed": "multi-link-control",
+  "chain": 2,
+  "order": 2,
+  "parent_id": "multi-link-control/chain-02/order-1",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "33"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "17"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "On untagged Ethernet, allow LLDP frames (EtherType 0x88CC) addressed to\n01:80:C2:00:00:0E only when the first TLV is a chassis ID (type 1).\nAlso allow slow protocol frames (EtherType 0x8809) addressed to\n01:80:C2:00:00:02 only for LACP subtype 1 and version 1.\nPass matching frames unchanged and drop all others.",
+  "correct": {
+    "netkat": "(let mac_dst_0_48 = &x[0..48] in (let eth_type_96_112 = &x[96..112] in (let first_tlv_type_112_119 = &x[112..119] in (let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 1) in (let subtype_112_120 = &x[112..120] in (let version_120_128 = &x[120..128] in (let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 1) in (let main = (((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 1) + (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 1)) in main))))))))",
+    "netpackat": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 1 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 1 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let mac_dst_0_48 = &x[0..48] in (let eth_type_96_112 = &x[96..112] in (let first_tlv_type_112_119 = &x[112..119] in (let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) in (let subtype_112_120 = &x[112..120] in (let version_120_128 = &x[120..128] in (let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17) in (let main = (((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) + (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17)) in main))))))))",
+    "netpackat": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 33 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 17 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-link-control/chain-02/order-2",
+      "language": "netkat",
+      "input_sha256": "24854f79468eadf2eb2e92bfac3609e3f8e2847203ae3737882d273c40765073",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_dst_0_48 = &x[0..48] in (let eth_type_96_112 = &x[96..112] in (let first_tlv_type_112_119 = &x[112..119] in (let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) in (let subtype_112_120 = &x[112..120] in (let version_120_128 = &x[120..128] in (let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17) in (let main = (((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) + (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17)) in main))))))))",
+      "patch": "(let mac_dst_0_48 = &x[0..48] in (let eth_type_96_112 = &x[96..112] in (let first_tlv_type_112_119 = &x[112..119] in (let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) in (let subtype_112_120 = &x[112..120] in (let version_120_128 = &x[120..128] in (let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17) in (let main = (((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 33) + (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 17)) in main))))))))",
+      "input_tokens": 1281,
+      "output_tokens": 400,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-link-control/chain-02/order-2",
+      "language": "netpackat",
+      "input_sha256": "7ab735cdb4a258c9845955644ec2b068bdde355c9e9a8cf0def4d5f3b0d581a6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 33 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 17 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain",
+      "patch": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 33 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 17 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain",
+      "input_tokens": 945,
+      "output_tokens": 202,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-link-control/chain-02/order-2",
+      "language": "netkat",
+      "input_sha256": "24854f79468eadf2eb2e92bfac3609e3f8e2847203ae3737882d273c40765073",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_dst_0_48 = &x[0..48] in\n(let eth_type_96_112 = &x[96..112] in\n(let first_tlv_type_112_119 = &x[112..119] in\n(let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 1) in\n(let subtype_112_120 = &x[112..120] in\n(let version_120_128 = &x[120..128] in\n(let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 1) in\n(let main = (((discovery + aggregation) + 0) in main))))))))))",
+      "patch": "(let mac_dst_0_48 = &x[0..48] in\n(let eth_type_96_112 = &x[96..112] in\n(let first_tlv_type_112_119 = &x[112..119] in\n(let discovery = ((mac_dst_0_48 ~ 0x0180C200000E ; eth_type_96_112 ~ 0x88CC) ; first_tlv_type_112_119 ~ 1) in\n(let subtype_112_120 = &x[112..120] in\n(let version_120_128 = &x[120..128] in\n(let aggregation = (((mac_dst_0_48 ~ 0x0180C2000002 ; eth_type_96_112 ~ 0x8809) ; subtype_112_120 ~ 1) ; version_120_128 ~ 1) in\n(let main = (((discovery + aggregation) + 0) in main))))))))))",
+      "input_tokens": 1281,
+      "output_tokens": 276,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "8:46: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-link-control/chain-02/order-2",
+      "language": "netpackat",
+      "input_sha256": "7ab735cdb4a258c9845955644ec2b068bdde355c9e9a8cf0def4d5f3b0d581a6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 1 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 1 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain",
+      "patch": "packet Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\npacket LLDP {\n  first_tlv_type: bits[7]\n  first_tlv_length: bits[9]\n} in\npacket SlowProtocol {\n  subtype: bits[8]\n  version: bits[8]\n} in\nlet discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 1 in\nlet aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000002 ; eth_type ~ 0x8809 ; subtype ~ 1 ; version ~ 1 in\nlet main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in\nmain",
+      "input_tokens": 945,
+      "output_tokens": 200,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

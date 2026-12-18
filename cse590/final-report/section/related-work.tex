@@ -1,0 +1,8 @@
+\section{Related Work}
+NetKAT's equational theory and coalgebraic decision procedures support reasoning about policy behavior~\citep{anderson2014netkat,foster2015coalgebraic}. For example, an operator can specify a reachability property to check whether traffic can reach a host. Typed NetKAT addresses a separate question during policy construction, namely whether a policy uses fields available in its declared packet context.
+
+Frenetic provides a predefined set of fields and handles selected protocol prerequisites when generating OpenFlow matches~\citep{freneticsoftware}. Typed NetKAT places field declarations in the policy language so that the same focus rule can apply to user-defined packet types.
+
+KATch\textsuperscript{2} lets programmers name bit ranges in a packet~\citep{katch2tutorial}. NetPacKAT derives those ranges from nested packet types at each use of a policy. When an intersection gives two views of the same packet, the checker requires both views to agree on the type and bit range of every shared field.
+
+SafeP4 tracks header validity to prevent reads from invalid headers~\citep{eichholz2019safep4}. $\Pi$4 uses refinement types to express how commands change packet fields~\citep{eichholz2022pi4}. Both of our designs check accesses against a declared layout. Neither tracks whether an update to the EtherType invalidates an earlier protocol test.

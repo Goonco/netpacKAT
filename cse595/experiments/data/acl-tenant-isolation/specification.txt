@@ -1,0 +1,4 @@
+The fabric records a source zone, a destination zone and a service ID.
+Allow all services within zone 1 and within zone 2. Either zone may also
+reach services 3 and 7 in shared zone 9. Drop all other traffic, including
+direct traffic between zones 1 and 2. Do not modify accepted packets.

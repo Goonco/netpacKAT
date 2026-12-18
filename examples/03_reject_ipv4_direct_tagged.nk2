@@ -1,0 +1,19 @@
+packet TaggedEthernet {
+  macs: bits[96]
+  tpid: bits[16]
+  tci: bits[16]
+  eth_type: bits[16]
+} in
+packet IPv4 {
+  before_src: bits[96]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+
+let to_server : IPv4 = ip_dst ~ 10.0.0.1 in
+let main : TaggedEthernet<IPv4> =
+  tpid ~ 0x8100;
+  eth_type ~ 0x0800;
+  to_server
+in
+main

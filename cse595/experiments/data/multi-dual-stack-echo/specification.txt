@@ -1,0 +1,5 @@
+Pass only echo requests on untagged Ethernet. For IPv4 (EtherType 0x0800),
+require version/IHL 0x45, protocol 1, ICMP type 8 and code 0. For IPv6
+(EtherType 0x86DD), require next header 58 immediately followed by ICMPv6
+type 128 and code 0. Assume unfragmented traffic. Preserve matching frames
+and drop everything else.

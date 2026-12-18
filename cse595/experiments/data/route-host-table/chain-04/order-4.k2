@@ -1,0 +1,1 @@
+(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 34) in (let mail = (ip_dst_144_176 ~ 14.8.0.20 ; egress_8_16 := 68) in (let storage = egress_8_16 := 6 in (let main = (((ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 34) + (ip_dst_144_176 ~ 14.8.0.20 ; egress_8_16 := 68)) + egress_8_16 := 6) in main))))))

@@ -1,0 +1,202 @@
+\subsection{NetPacKAT}
+
+\subsubsection{Static error detection}
+
+The prototype accepted three programs and rejected five, as the typing
+rules in Section~\ref{sec:np-typing} predicted. Each ID in
+Table~\ref{tab:np-static-checks} identifies a program in the artifact.
+We use $E$, $V$, and $I$ for \texttt{Ethernet}, \texttt{TaggedEthernet},
+and \texttt{IPv4}, respectively.
+
+\begin{table}[ht]
+	\caption{Static checking results for eight NetPacKAT programs.}
+	\label{tab:np-static-checks}
+	\centering
+	\begin{tabular}{cllccc}
+		\toprule
+		ID & Policy type                                  & Caller type         & With \texttt{as}
+		   & Expected                                     & Observed                               \\
+		\midrule
+		01 & $I$                                          & $E\langle I\rangle$
+		   & Yes                                          & Accept              & Accept           \\
+		02 & $I$                                          & $V\langle I\rangle$
+		   & Yes                                          & Accept              & Accept           \\
+		03 & $I$                                          & $V\langle I\rangle$
+		   & No                                           & Reject              & Reject           \\
+		04 & $E\langle I\rangle$                          & $V\langle I\rangle$
+		   & No                                           & Reject              & Reject           \\
+		05 & $E\langle I\rangle$                          & $V\langle I\rangle$
+		   & Yes                                          & Reject              & Reject           \\
+		\midrule
+		06 & \multicolumn{3}{l}{Undeclared field access}
+		   & Reject                                       & Reject                                 \\
+		07 & \multicolumn{3}{l}{Compatible intersection}
+		   & Accept                                       & Accept                                 \\
+		08 & \multicolumn{3}{l}{Conflicting intersection}
+		   & Reject                                       & Reject                                 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+In cases 01 through 05, we kept the destination test from
+Section~\ref{sec:np-concrete} fixed and varied the policy type, the
+caller's layout, and whether the caller used \texttt{as}. Case 02
+uses the same packet declarations and applies the filter to a tagged
+frame.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			let to_server : IPv4 = ip_dst ~ 10.0.0.1 in
+			let main : TaggedEthernet<IPv4> =
+			tpid ~ 0x8100;
+			eth_type ~ 0x0800;
+			(to_server as TaggedEthernet<IPv4>)
+			in
+			main
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+The checker accepted case 02 because the header $I$ required by
+\texttt{to\_server} occurs inside the layout $V\langle I\rangle$ of
+\texttt{main}. Removing \texttt{as} (case 03) made the call fail
+because IPv4 is not a prefix of $V\langle I\rangle$.
+
+In cases 04 and 05, the policy required $E\langle I\rangle$. The
+tagged layout lacks that header sequence, so the checker rejected
+both calls, including the one with an explicit annotation. In case 06,
+replacing \texttt{ip\_dst} with an undeclared name produced an unknown
+field error.
+
+For cases 07 and 08, we defined three headers $H$, $A$, and $B$.
+Header $H$ contains an eight-bit \texttt{tag}. Each of $A$ and $B$
+contains an eight-bit field \texttt{f}. Case 07 tests that field
+through an intersection.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			let p : H<A> & H<B> = f ~ 1 in p
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+The checker accepted case 07 because both components place \texttt{f}
+at $[8,16)$. In case 08, we inserted a four-bit field before
+\texttt{f} in $B$, moving it to $[12,20)$. The checker rejected the
+intersection and reported both ranges. We used the same typing rules
+and implementation for these user-defined schemas.
+
+\subsubsection{Checking the generated NetKAT}
+
+For each of the three accepted programs in Table~\ref{tab:np-static-checks},
+we wrote a reference NetKAT policy in KATch\textsuperscript{2}.
+We calculated the bit ranges by hand from the packet declarations,
+independently of the transpiler. In case 02, the reference policy
+tests the tag identifier, inner EtherType, and destination address.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			x[96..112] ~ 0x8100;
+			x[128..144] ~ 0x0800;
+			x[272..304] ~ 10.0.0.1
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+We parsed each reference policy and applied the existing
+KATch\textsuperscript{2} desugaring procedure to both the reference
+and the transpiler output. Desugaring removes policy bindings and
+bit-range aliases and expands field operations into single-bit
+operations. We then compared the two abstract syntax trees (ASTs)
+for structural equality.
+
+\begin{table}[ht]
+	\caption{Comparison of transpiled NetPacKAT programs with
+		handwritten NetKAT references.}
+	\label{tab:np-transpilation}
+	\centering
+	\begin{tabular}{clcc}
+		\toprule
+		ID & Field            & Expected bit range & AST comparison \\
+		\midrule
+		01 & \texttt{ip\_dst} & $[240,272)$        & Match          \\
+		02 & \texttt{ip\_dst} & $[272,304)$        & Match          \\
+		07 & \texttt{f}       & $[8,16)$           & Match          \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+All three ASTs matched their handwritten references
+(Table~\ref{tab:np-transpilation}). In cases 01 and 02, the VLAN tag
+shifted the destination test in \texttt{to\_server} by 32 bits. In
+case 07, the transpiler tested \texttt{f} at $[8,16)$, the range
+shared by both components.
+
+As a negative control, we changed the reference for case 02 to use
+$[240,272)$, the untagged range from case 01. The comparison caught
+the offset error from Section~\ref{sec:np-vlan}. These comparisons
+cover only the three accepted programs. A general proof of semantic
+preservation for NetPacKAT remains future work.
+
+\subsubsection{Limits of static checking}
+
+We tested two variants of case 02 from Table~\ref{tab:np-static-checks}.
+In the first, we removed the inner EtherType test. The checker accepted
+the IPv4 field access on the strength of the declared layout alone.
+The generated policy tested $[272,304)$ regardless of the payload
+protocol.
+
+In the second variant, we restored the EtherType test and changed
+the EtherType to ARP immediately before applying the IPv4 policy.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			let to_server : IPv4 = ip_dst ~ 10.0.0.1 in
+			let main : TaggedEthernet<IPv4> =
+			tpid ~ 0x8100;
+			eth_type ~ 0x0800;
+			eth_type := 0x0806;
+			(to_server as TaggedEthernet<IPv4>)
+			in
+			main
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+The checker accepted this variant as well. The assignment invalidates
+the preceding test's guarantee that the EtherType indicates IPv4,
+but leaves the declared layout unchanged. NetPacKAT neither requires
+a protocol test to justify the layout nor tracks whether an assignment
+invalidates a successful test.

@@ -1,0 +1,151 @@
+\subsection{Type System}
+\label{sec:np-typing}
+
+These two declarations of \texttt{to\_server} use the same test.
+\begin{Verbatim}[frame=single,fontsize=\small]
+let to_server : Ethernet<IPv4> = ip_dst ~ 10.0.0.1 in ...
+let to_server : IPv4           = ip_dst ~ 10.0.0.1 in ...
+\end{Verbatim}
+The first requires an Ethernet header followed by IPv4. The second
+requires only IPv4. A direct field test requires the field to exist,
+but a reference to a named policy carries its full declared layout,
+even when the body reads just one field.
+
+\subsubsection{Layouts and compatibility}
+Let $\Sigma$ map header names to schemas. For a simple packet type
+$\sigma$, read its fields in order from the outermost header inward,
+obtaining $f_1:\beta_1,\ldots,f_m:\beta_m$. Each header must be declared,
+and no field name may occur twice along the chain. The layout
+$L_\Sigma(\sigma)$ records the type and absolute bit range of each field.
+Writing $w(\mathsf{bits}[n])=n$ and $w(\mathtt{ip4\_addr})=32$, we have
+\[
+  a_i=\sum_{j<i} w(\beta_j), \qquad
+  L_\Sigma(\sigma)(f_i) =
+    \bigl(\beta_i,[a_i,a_i+w(\beta_i))\bigr).
+\]
+For well-formed components, write $D_i=\operatorname{dom}L_\Sigma(\sigma_i)$.
+The compatibility check compares only names visible in both components.
+\[
+ \mathsf{Compat}_\Sigma(\sigma_i,\sigma_j)
+ \iff \forall f\in D_i\cap D_j,\quad
+ L_\Sigma(\sigma_i)(f)=L_\Sigma(\sigma_j)(f).
+\]
+An intersection is well formed if each component is well formed and
+every pair agrees on the type and bit range of each shared field name.
+The union of the layout maps then gives each name a unique meaning.
+Fields with different names may overlap.
+
+Write $E$, $V$, and $I$ for \texttt{Ethernet}, \texttt{TaggedEthernet},
+and \texttt{IPv4}. The checker rejects
+$E\langle I\rangle \mathbin{\&} V\langle I\rangle$ because a direct
+access to \texttt{ip\_dst} would have two possible bit ranges
+(Table~\ref{tab:np-offsets}).
+
+\subsubsection{Requirements of a policy}
+We use $\Gamma=(\Sigma,\Pi,\Theta)$, where $\Pi$ maps policy names to
+their declared packet types and $\Theta$ records which names denote
+predicates. The expression judgment $\Gamma\vdash e:\tau$ gives the type
+of the selected policy. For a policy body, we instead infer a pair
+\[
+  \Gamma\vdash\rho\Rightarrow(\widehat{\tau},F).
+\]
+Named policies and explicit reinterpretations contribute layout
+requirements to $\widehat{\tau}$. The set $F$ contains the field names
+that the enclosing layout must resolve. A test contributes a field name,
+while a policy reference contributes its declared type.
+\[
+  \frac{}{\Gamma\vdash f\sim\ell\Rightarrow(\top,\{f\})}
+  \quad\textsc{PTest}
+  \qquad
+  \frac{\Pi(x)=\tau}{\Gamma\vdash x\Rightarrow(\tau,\varnothing)}
+  \quad\textsc{PVar}
+\]
+An assignment has the same requirements as a test. The policies $0$,
+$1$, and $\mathsf{dup}$ require neither fields nor named layouts.
+Iteration retains the requirements of its body. Negation does so as
+well, provided its operand is a predicate. For example, a named test
+can be negated, whereas a policy that assigns to a field cannot.
+
+Sequence and union both require a common layout for their operands.
+Even when the branches of a union have mutually exclusive guards, the
+checker must resolve field accesses in both. For $\circ\in\{\,;,+\}$ we use
+\[
+  \frac{
+    \Gamma\vdash\rho_1\Rightarrow(\widehat{\tau}_1,F_1)
+    \quad
+    \Gamma\vdash\rho_2\Rightarrow(\widehat{\tau}_2,F_2)
+    \quad
+    \mathsf{WF}_\Sigma(\widehat{\tau}_1\mathbin{\&}\widehat{\tau}_2)
+  }{
+    \Gamma\vdash\rho_1\circ\rho_2\Rightarrow
+    (\widehat{\tau}_1\mathbin{\&}\widehat{\tau}_2,F_1\cup F_2)
+  } .
+\]
+Here $\mathsf{WF}_\Sigma$ is the well-formedness check above, extended
+to accept $\top$ as the identity for intersection.
+
+\subsubsection{Checking a policy binding}
+A header declaration introduces a fresh name. A policy binding can
+shadow an earlier binding, so the checker must update both $\Pi$ and
+$\Theta$. Write $\Gamma[x:(\tau,\rho)]$ for the environment that
+assigns $x$ type $\tau$ and includes $x$ in $\Theta$ exactly when
+$\rho$ is a predicate in the original environment. For instance,
+rebinding a test name to an assignment prevents a later policy from
+negating that name.
+\[
+\frac{
+ \begin{gathered}
+ \mathsf{WF}_\Sigma(\tau)\quad
+ \Gamma\vdash\rho\Rightarrow(\widehat\tau,F)\quad
+ \tau<:\widehat\tau\\
+ F\subseteq\operatorname{dom}L_\Sigma(\tau)\quad
+ \Gamma[x:(\tau,\rho)]\vdash e:\tau'
+ \end{gathered}
+}{
+ \Gamma\vdash\mathsf{let}\ x:\tau=\rho\ \mathsf{in}\ e:\tau'
+}\quad\textsc{ELet}
+\]
+For the IPv4 definition of \texttt{to\_server}, the direct test
+requires $(\top,\{\mathtt{ip\_dst}\})$. IPv4 supplies that field.
+Once bound, the name \texttt{to\_server} requires the declared IPv4
+header, even if another header also declares \texttt{ip\_dst}.
+
+\subsubsection{Using a policy at an inner header}
+To define subtyping, read a simple type as a sequence of header names.
+Each required sequence must be a \emph{prefix} of some sequence in the
+provided type. Thus $E\langle I\rangle<:E$. An Ethernet policy can read
+the initial header without knowing what follows it. An IPv4 policy
+cannot run directly on $E\langle I\rangle$ because $I$ is not a prefix.
+
+An explicit \texttt{as} permits the required sequence to start at an
+inner header. Write $\widehat{\tau}\preceq\tau$ if each sequence in
+$\widehat{\tau}$ occurs as a contiguous subsequence of some sequence
+in $\tau$. For example,
+\[
+ V\langle I\rangle\not<: I,\qquad
+ I\preceq V\langle I\rangle,\qquad
+ E\langle I\rangle\not\preceq V\langle I\rangle .
+\]
+In a tagged frame, IPv4 occurs after the outer header, so an IPv4
+policy needs an explicit \texttt{as}. The checker verifies that the
+target layout supplies all unresolved fields and requires the caller
+to provide that layout.
+\[
+  \frac{
+    \Gamma\vdash\rho\Rightarrow(\widehat{\tau},F)
+    \quad\mathsf{WF}_\Sigma(\tau)
+    \quad\widehat{\tau}\preceq\tau
+    \quad F\subseteq\operatorname{dom} L_\Sigma(\tau)
+  }{
+    \Gamma\vdash\rho\ \mathsf{as}\ \tau\Rightarrow(\tau,\varnothing)
+  }\quad\textsc{PAs}
+\]
+
+In the tagged branch of Section~\ref{sec:np-concrete},
+\texttt{to\_server} requires $I$. Since $I$ occurs inside
+$V\langle I\rangle$, \textsc{PAs} yields $(V\langle I\rangle,\varnothing)$.
+The declared layout of \texttt{tagged} meets this requirement and
+supplies the fields $\{\mathtt{tpid},\mathtt{eth\_type}\}$ used by the
+outer tests. If \texttt{to\_server} required $E\langle I\rangle$,
+the checker would reject the explicit \texttt{as} because $E,I$
+never occurs in $V,I$.

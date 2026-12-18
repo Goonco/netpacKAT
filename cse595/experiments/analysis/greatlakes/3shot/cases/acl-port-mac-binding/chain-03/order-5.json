@@ -1,0 +1,195 @@
+{
+  "id": "acl-port-mac-binding/chain-03/order-5",
+  "seed": "acl-port-mac-binding",
+  "chain": 3,
+  "order": 5,
+  "parent_id": "acl-port-mac-binding/chain-03/order-4",
+  "mutations": [
+    {
+      "detail": {
+        "Hex": "024000000022"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "67"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Hex": "020000080033"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "6"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 0,
+      "policy_path": []
+    }
+  ],
+  "specification": "Switch metadata precedes each Ethernet frame. Accept only these ingress\nport and source MAC pairs: port 1 with 02:00:00:00:00:11, port 2 with\n02:00:00:00:00:22, and port 3 with 02:00:00:00:00:33. Drop any other\ncombination. Leave accepted frames and switch metadata unchanged.",
+  "correct": {
+    "netkat": "(let ingress_0_8 = &x[0..8] in (let mac_src_64_112 = &x[64..112] in (let first_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000011) in (let second_host = (ingress_0_8 ~ 2 ; mac_src_64_112 ~ 0x020000000022) in (let third_host = (ingress_0_8 ~ 3 ; mac_src_64_112 ~ 0x020000000033) in (let main = (((ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000011) + (ingress_0_8 ~ 2 ; mac_src_64_112 ~ 0x020000000022)) + (ingress_0_8 ~ 3 ; mac_src_64_112 ~ 0x020000000033)) in main))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = ingress ~ 1 ; mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 2 ; mac_src ~ 0x020000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 3 ; mac_src ~ 0x020000000033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let mac_src_64_112 = &x[64..112] in (let first_host = mac_src_64_112 ~ 0x020000000011 in (let ingress_0_8 = &x[0..8] in (let second_host = (ingress_0_8 ~ 6 ; mac_src_64_112 ~ 0x024000000022) in (let third_host = (ingress_0_8 ~ 67 ; mac_src_64_112 ~ 0x020000080033) in (let main = ((mac_src_64_112 ~ 0x020000000011 + (ingress_0_8 ~ 6 ; mac_src_64_112 ~ 0x024000000022)) + (ingress_0_8 ~ 67 ; mac_src_64_112 ~ 0x020000080033)) in main))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 6 ; mac_src ~ 0x024000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 67 ; mac_src ~ 0x020000080033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-port-mac-binding/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "766497aaf0c3e20207fcf9a37bdedb7d37cbd87696f45ab5ffa628f9d78719d2",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_src_64_112 = &x[64..112] in (let first_host = mac_src_64_112 ~ 0x020000000011 in (let ingress_0_8 = &x[0..8] in (let second_host = (ingress_0_8 ~ 6 ; mac_src_64_112 ~ 0x024000000022) in (let third_host = (ingress_0_8 ~ 67 ; mac_src_64_112 ~ 0x020000080033) in (let main = ((first_host + (second_host + (third_host))) in main))))))",
+      "patch": "(let mac_src_64_112 = &x[64..112] in (let first_host = mac_src_64_112 ~ 0x020000000011 in (let ingress_0_8 = &x[0..8] in (let second_host = (ingress_0_8 ~ 6 ; mac_src_64_112 ~ 0x024000000022) in (let third_host = (ingress_0_8 ~ 67 ; mac_src_64_112 ~ 0x020000080033) in (let main = ((first_host + (second_host + (third_host))) in main))))))",
+      "input_tokens": 1142,
+      "output_tokens": 177,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:327: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-port-mac-binding/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "c984635031ea6c565f1b2e19209170d88117fcdfdad87ecf607663b9b03c6758",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 6 ; mac_src ~ 0x024000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 67 ; mac_src ~ 0x020000080033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 6 ; mac_src ~ 0x024000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 67 ; mac_src ~ 0x020000080033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain",
+      "input_tokens": 912,
+      "output_tokens": 176,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-port-mac-binding/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "766497aaf0c3e20207fcf9a37bdedb7d37cbd87696f45ab5ffa628f9d78719d2",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_src_64_112 = &x[64..112] in\n(let ingress_0_8 = &x[0..8] in\n(let first_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000011) in\n(let second_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000022) in\n(let third_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000033) in\n(let main = ((first_host + second_host) + third_host) in main)))))",
+      "patch": "(let mac_src_64_112 = &x[64..112] in\n(let ingress_0_8 = &x[0..8] in\n(let first_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000011) in\n(let second_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000022) in\n(let third_host = (ingress_0_8 ~ 1 ; mac_src_64_112 ~ 0x020000000033) in\n(let main = ((first_host + second_host) + third_host) in main)))))",
+      "input_tokens": 1142,
+      "output_tokens": 187,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "6:67: Expected character ')' to close parenthesis, but found end of input",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-port-mac-binding/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "c984635031ea6c565f1b2e19209170d88117fcdfdad87ecf607663b9b03c6758",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = ingress ~ 1 ; mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 2 ; mac_src ~ 0x020000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 3 ; mac_src ~ 0x020000000033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket Ethernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  eth_type: bits[16]\n} in\nlet first_host : Switch<Ethernet> = ingress ~ 1 ; mac_src ~ 0x020000000011 in\nlet second_host : Switch<Ethernet> = ingress ~ 2 ; mac_src ~ 0x020000000022 in\nlet third_host : Switch<Ethernet> = ingress ~ 3 ; mac_src ~ 0x020000000033 in\nlet main : Switch<Ethernet> = first_host + second_host + third_host in\nmain",
+      "input_tokens": 912,
+      "output_tokens": 180,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

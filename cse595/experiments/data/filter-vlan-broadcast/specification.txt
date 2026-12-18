@@ -1,0 +1,3 @@
+Pass a frame unchanged if its destination MAC is FF:FF:FF:FF:FF:FF, its tag
+has TPID 0x8100 and VLAN ID 12 or 34, and its inner EtherType is ARP (0x0806)
+or IPv4 (0x0800). Ignore the source MAC, priority and DEI. Drop every other frame.

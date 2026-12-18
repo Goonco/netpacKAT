@@ -1,0 +1,4 @@
+For unfragmented IP packets, require IPv4 version/IHL 0x45 and ICMP protocol 1.
+Pass echo requests (type 8, code 0) from 192.0.2.10 to 192.0.2.80 and echo replies
+(type 0, code 0) in the reverse direction. Preserve matching packets and drop
+everything else, including requests and replies sent in the wrong direction.

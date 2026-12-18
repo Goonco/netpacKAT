@@ -1,0 +1,3 @@
+Translate the VLAN ID on Ethernet frames with TPID 0x8100. Map VLAN 10
+to 110, VLAN 20 to 120 and VLAN 30 to 130. Preserve priority, DEI and all
+other fields. Drop frames with another TPID or an unmapped VLAN ID.

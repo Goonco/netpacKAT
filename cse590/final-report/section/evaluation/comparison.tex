@@ -1,0 +1,15 @@
+\subsection{Shared Limitations of Static Checking}
+
+At the midterm, we planned to have the compiler infer the offset of
+each nested header. After the midterm, we pursued two designs for
+reusing policies across packet layouts. Theo Ma continued with Typed
+NetKAT, where each focus selects a field context and advances the
+offset. Matthew Song developed NetPacKAT, where the checker verifies
+that a policy's layout requirements are compatible with its caller's
+layout and the transpiler resolves field positions at each use.
+
+Both type systems are flow-insensitive with respect to packet field values. A successful test does not refine the typing environment, and an assignment does not update the static information available to subsequent policies.
+
+For example, a policy may test that the EtherType indicates IPv4, overwrite it with the value for ARP, and subsequently access an IPv4 field. The typing rules of both approaches permit this sequence because the declared packet structure remains unchanged.
+
+Consequently, neither approach establishes that value-dependent packet invariants hold throughout policy execution. This limitation reflects a deviation from our original proposal, which aimed to detect invariant violations arising from both policy composition and field modifications. We discuss flow-sensitive refinement types as a possible extension in Section~\ref{sec:future-work}.

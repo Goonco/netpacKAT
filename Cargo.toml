@@ -1,0 +1,17 @@
+[package]
+name = "netpackat"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = []
+katch = ["dep:katch2"]
+mutate = ["dep:rand"]
+
+[dependencies]
+rand = { version = "0.9.0", optional = true }
+
+[dependencies.katch2]
+git = "https://github.com/julesjacobs/KATch2.git"
+rev = "1fbf8ddf50b249a5d300d19199a920d78fe4d748"
+optional = true

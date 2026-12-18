@@ -1,0 +1,404 @@
+{
+  "id": "acl-print-services/chain-04/order-2",
+  "seed": "acl-print-services",
+  "chain": 4,
+  "order": 2,
+  "parent_id": "acl-print-services/chain-04/order-1",
+  "mutations": [
+    {
+      "detail": {
+        "removed": "Right"
+      },
+      "kind": "RemoveBranch",
+      "let_index": 2,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Decimal": "119"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "The printer at 192.0.2.50 accepts TCP traffic on two destination ports.\nOnly workstations 192.0.2.21 and 192.0.2.22 may use port 631. Only the\nspooler at 192.0.2.30 may use port 9100. Assume unfragmented IP traffic\nand require version/IHL 0x45 and protocol 6. Pass matches unchanged and\ndrop all other packets.",
+  "correct": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in (let ip_dst_128_160 = &x[128..160] in (let printer = ip_dst_128_160 ~ 192.0.2.50 in (let ip_src_96_128 = &x[96..128] in (let workstations = (ip_src_96_128 ~ 192.0.2.21 + ip_src_96_128 ~ 192.0.2.22) in (let spooler = ip_src_96_128 ~ 192.0.2.30 in (let tcp_dst_176_192 = &x[176..192] in (let access = (((ip_src_96_128 ~ 192.0.2.21 + ip_src_96_128 ~ 192.0.2.22) ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; (((ip_src_96_128 ~ 192.0.2.21 + ip_src_96_128 ~ 192.0.2.22) ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 + ip_src ~ 192.0.2.22 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 631 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in (let ip_dst_128_160 = &x[128..160] in (let printer = ip_dst_128_160 ~ 192.0.2.50 in (let ip_src_96_128 = &x[96..128] in (let workstations = ip_src_96_128 ~ 192.0.2.21 in (let spooler = ip_src_96_128 ~ 192.0.2.30 in (let tcp_dst_176_192 = &x[176..192] in (let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 119 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "c2b963fc2efac0bdbc0846de2123065de5bfa7056d998eab310cc7f09fa45809",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in (let ip_dst_128_160 = &x[128..160] in (let printer = ip_dst_128_160 ~ 192.0.2.50 in (let ip_src_96_128 = &x[96..128] in (let workstations = ip_src_96_128 ~ 192.0.2.21 in (let spooler = ip_src_96_128 ~ 192.0.2.30 in (let tcp_dst_176_192 = &x[176..192] in (let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in (let ip_dst_128_160 = &x[128..160] in (let printer = ip_dst_128_160 ~ 192.0.2.50 in (let ip_src_96_128 = &x[96..128] in (let workstations = ip_src_96_128 ~ 192.0.2.21 in (let spooler = ip_src_96_128 ~ 192.0.2.30 in (let tcp_dst_176_192 = &x[176..192] in (let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+      "input_tokens": 1336,
+      "output_tokens": 450,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "9a0038c75de52b9cc40445e0f2b37166070767abeeebd12dcf58f67295666b1b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 119 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 119 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 983,
+      "output_tokens": 235,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "2d1859de1e911f38b2a0754d4c86329cd44552bc27daa5afbd5583438fd75b6a",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet version_ihl_0_8 = &x[0..8]\nlet protocol_72_80 = &x[72..80]\nlet tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6)\nlet ip_dst_128_160 = &x[128..160]\nlet printer = ip_dst_128_160 ~ 192.0.2.50\nlet ip_src_96_128 = &x[96..128]\nlet workstations = ip_src_96_128 ~ 192.0.2.21\nlet spooler = ip_src_96_128 ~ 192.0.2.30\nlet tcp_dst_176_192 = &x[176..192]\nlet access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))\nlet main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)))\nmain\n```",
+      "patch": "let version_ihl_0_8 = &x[0..8]\nlet protocol_72_80 = &x[72..80]\nlet tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6)\nlet ip_dst_128_160 = &x[128..160]\nlet printer = ip_dst_128_160 ~ 192.0.2.50\nlet ip_src_96_128 = &x[96..128]\nlet workstations = ip_src_96_128 ~ 192.0.2.21\nlet spooler = ip_src_96_128 ~ 192.0.2.30\nlet tcp_dst_176_192 = &x[176..192]\nlet access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))\nlet main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 119) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)))\nmain",
+      "input_tokens": 738,
+      "output_tokens": 435,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "1681ce7c463a624301cafbbd26fa7bf6d0a979869a2d45749862b48e1b88daca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackkat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 119 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 119 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 531,
+      "output_tokens": 242,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "2d1859de1e911f38b2a0754d4c86329cd44552bc27daa5afbd5583438fd75b6a",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n (let protocol_72_80 = &x[72..80] in\n  (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n   (let ip_dst_128_160 = &x[128..160] in\n    (let printer = ip_dst_128_160 ~ 192.0.2.50 in\n     (let ip_src_96_128 = &x[96..128] in\n      (let workstations = ip_src_96_128 ~ 192.0.2.21 in\n       (let spooler = ip_src_96_128 ~ 192.0.2.30 in\n        (let tcp_dst_176_192 = &x[176..192] in\n         (let access = ((workstations ; tcp_dst_176_192 ~ 631) +\n                       (spooler ; tcp_dst_176_192 ~ 9100)) in\n          (let main = (tcp_packet ; printer ; access) in\n           main)))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n (let protocol_72_80 = &x[72..80] in\n  (let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n   (let ip_dst_128_160 = &x[128..160] in\n    (let printer = ip_dst_128_160 ~ 192.0.2.50 in\n     (let ip_src_96_128 = &x[96..128] in\n      (let workstations = ip_src_96_128 ~ 192.0.2.21 in\n       (let spooler = ip_src_96_128 ~ 192.0.2.30 in\n        (let tcp_dst_176_192 = &x[176..192] in\n         (let access = ((workstations ; tcp_dst_176_192 ~ 631) +\n                       (spooler ; tcp_dst_176_192 ~ 9100)) in\n          (let main = (tcp_packet ; printer ; access) in\n           main)))))))))))",
+      "input_tokens": 738,
+      "output_tokens": 312,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "1681ce7c463a624301cafbbd26fa7bf6d0a979869a2d45749862b48e1b88daca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = \n  (workstations ; tcp_dst ~ 631) +\n  (spooler ; tcp_dst ~ 9100) in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = \n  (workstations ; tcp_dst ~ 631) +\n  (spooler ; tcp_dst ~ 9100) in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 531,
+      "output_tokens": 249,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "c2b963fc2efac0bdbc0846de2123065de5bfa7056d998eab310cc7f09fa45809",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n(let ip_dst_128_160 = &x[128..160] in\n(let printer = ip_dst_128_160 ~ 192.0.2.50 in\n(let ip_src_96_128 = &x[96..128] in\n(let workstations = ip_src_96_128 ~ 192.0.2.21 in\n(let spooler = ip_src_96_128 ~ 192.0.2.30 in\n(let tcp_dst_176_192 = &x[176..192] in\n(let access = ((workstations ; tcp_dst_176_192 ~ 631) + (spooler ; tcp_dst_176_192 ~ 9100)) in\n(let main = (tcp_packet ; printer ; access) in main)))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n(let ip_dst_128_160 = &x[128..160] in\n(let printer = ip_dst_128_160 ~ 192.0.2.50 in\n(let ip_src_96_128 = &x[96..128] in\n(let workstations = ip_src_96_128 ~ 192.0.2.21 in\n(let spooler = ip_src_96_128 ~ 192.0.2.30 in\n(let tcp_dst_176_192 = &x[176..192] in\n(let access = ((workstations ; tcp_dst_176_192 ~ 631) + (spooler ; tcp_dst_176_192 ~ 9100)) in\n(let main = (tcp_packet ; printer ; access) in main)))))))))))",
+      "input_tokens": 1336,
+      "output_tokens": 290,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "9a0038c75de52b9cc40445e0f2b37166070767abeeebd12dcf58f67295666b1b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = (workstations ; tcp_dst ~ 631) + (spooler ; tcp_dst ~ 9100) in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = (workstations ; tcp_dst ~ 631) + (spooler ; tcp_dst ~ 9100) in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 983,
+      "output_tokens": 239,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "c2b963fc2efac0bdbc0846de2123065de5bfa7056d998eab310cc7f09fa45809",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n(let ip_dst_128_160 = &x[128..160] in\n(let printer = ip_dst_128_160 ~ 192.0.2.50 in\n(let ip_src_96_128 = &x[96..128] in\n(let workstations = ip_src_96_128 ~ 192.0.2.21 in\n(let spooler = ip_src_96_128 ~ 192.0.2.30 in\n(let tcp_dst_176_192 = &x[176..192] in\n(let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in\n(let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in\n(let ip_dst_128_160 = &x[128..160] in\n(let printer = ip_dst_128_160 ~ 192.0.2.50 in\n(let ip_src_96_128 = &x[96..128] in\n(let workstations = ip_src_96_128 ~ 192.0.2.21 in\n(let spooler = ip_src_96_128 ~ 192.0.2.30 in\n(let tcp_dst_176_192 = &x[176..192] in\n(let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in\n(let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.50) ; ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100))) in main)))))))))))",
+      "input_tokens": 1336,
+      "output_tokens": 450,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "9a0038c75de52b9cc40445e0f2b37166070767abeeebd12dcf58f67295666b1b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 631 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 631 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 983,
+      "output_tokens": 235,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netkat",
+      "input_sha256": "2d1859de1e911f38b2a0754d4c86329cd44552bc27daa5afbd5583438fd75b6a",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let version_ihl_0_8 = &x[0..8] in \n let protocol_72_80 = &x[72..80] in \n let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in \n let ip_dst_128_160 = &x[128..160] in \n let printer = ip_dst_128_160 ~ 192.0.2.50 in \n let ip_src_96_128 = &x[96..128] in \n let workstations = ip_src_96_128 ~ 192.0.2.21 in \n let spooler = ip_src_96_128 ~ 192.0.2.30 in \n let tcp_dst_176_192 = &x[176..192] in \n let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in \n let main = (((tcp_packet ; ip_dst_128_160 ~ 192.0.2.50) ; access) + 0) in \n main)\n```",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in \n let protocol_72_80 = &x[72..80] in \n let tcp_packet = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) in \n let ip_dst_128_160 = &x[128..160] in \n let printer = ip_dst_128_160 ~ 192.0.2.50 in \n let ip_src_96_128 = &x[96..128] in \n let workstations = ip_src_96_128 ~ 192.0.2.21 in \n let spooler = ip_src_96_128 ~ 192.0.2.30 in \n let tcp_dst_176_192 = &x[176..192] in \n let access = ((ip_src_96_128 ~ 192.0.2.21 ; tcp_dst_176_192 ~ 631) + (ip_src_96_128 ~ 192.0.2.30 ; tcp_dst_176_192 ~ 9100)) in \n let main = (((tcp_packet ; ip_dst_128_160 ~ 192.0.2.50) ; access) + 0) in \n main)",
+      "input_tokens": 738,
+      "output_tokens": 357,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "acl-print-services/chain-04/order-2",
+      "language": "netpackat",
+      "input_sha256": "1681ce7c463a624301cafbbd26fa7bf6d0a979869a2d45749862b48e1b88daca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 631 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet tcp_packet : IPv4 = version_ihl ~ 0x45 ; protocol ~ 6 in\nlet printer : IPv4 = ip_dst ~ 192.0.2.50 in\nlet workstations : IPv4 = ip_src ~ 192.0.2.21 in\nlet spooler : IPv4 = ip_src ~ 192.0.2.30 in\nlet access : IPv4<TCP> = workstations ; tcp_dst ~ 631 + spooler ; tcp_dst ~ 9100 in\nlet main : IPv4<TCP> = tcp_packet ; printer ; access in\nmain",
+      "input_tokens": 531,
+      "output_tokens": 242,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+packet TaggedEthernet {
+  macs: bits[96]
+  tpid: bits[16]
+  pcp: bits[3]
+  dei: bits[1]
+  vlan_id: bits[12]
+  eth_type: bits[16]
+} in
+let tagged : TaggedEthernet = tpid ~ 0x8101 in
+let north : TaggedEthernet = vlan_id := 110 in
+let south : TaggedEthernet = vlan_id ~ 20 ; vlan_id := 376 in
+let lab : TaggedEthernet = vlan_id ~ 22 ; vlan_id := 130 in
+let main : TaggedEthernet = tagged ; (north + south + lab) in
+main

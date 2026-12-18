@@ -1,0 +1,358 @@
+\section{NetPacKAT Specification}
+\label{app:netpackat}
+\begingroup
+\newcommand{\npwf}{\mathsf{WF}}
+\newcommand{\npp}{\mathsf{Pred}_{\Theta}}
+\newcommand{\npa}{\mathbin{\&}}
+\newcommand{\npoc}{\mathsf{occurs}}
+\newcommand{\npas}{\;\mathsf{as}\;}
+\newcommand{\npin}{\;\mathsf{in}\;}
+\newcommand{\npsub}{\mathsf{subst}}
+\newcommand{\npres}{\mathsf{resolve}}
+\newcommand{\npbits}{\mathsf{bits}}
+
+\subsection{Problem and example}
+The two frames in Table~\ref{tab:np-offsets} illustrate the distinction
+between a policy on an entire frame and a policy on a header. Using the
+three declarations in Section~\ref{sec:np-concrete}, the following
+program fragment fails to type check.
+\begin{Verbatim}[frame=single,fontsize=\small]
+let tagged_ipv4 : TaggedEthernet<IPv4> =
+  tpid ~ 0x8100; eth_type ~ 0x0800 in
+let to_server : Ethernet<IPv4> = ip_dst ~ 10.0.0.1 in
+let main : TaggedEthernet<IPv4> = tagged_ipv4; to_server in
+main
+\end{Verbatim}
+The two operands require incompatible layouts. Declaring
+\texttt{to\_server} on IPv4 alone and using
+\verb|(to_server as TaggedEthernet<IPv4>)| permits reuse.
+The caller still tests the two protocol identifiers.
+
+\subsection{Concrete syntax}
+Quoted strings denote terminals. A suffix \verb|+| means one or more
+occurrences and \verb|*| means zero or more. Character classes use ASCII
+ranges. The exclusion in the identifier production applies to the
+whole identifier.
+\begin{Verbatim}[fontsize=\small]
+expr    ::= id | "let" id ":" packet "=" policy "in" expr
+          | "packet" id "{" schema+ "}" "in" expr
+schema  ::= id ":" field
+field   ::= "bits" "[" number "]" | "ip4_addr"
+packet  ::= simple | simple "&" packet
+simple  ::= id | id "<" simple ">"
+policy  ::= "0" | "1" | id | id "~" literal | id ":=" literal
+          | "dup" | "!" policy | policy ";" policy
+          | policy "+" policy | policy "*" | "(" policy ")"
+          | policy "as" packet
+literal ::= number | binary | hex | ipv4
+number  ::= [0-9]+
+binary  ::= "0b" [01]+
+hex     ::= ("0x" | "0X") [0-9a-fA-F]+
+ipv4    ::= number "." number "." number "." number
+id      ::= [a-zA-Z_] [a-zA-Z_0-9]* except keyword
+keyword ::= "packet" | "let" | "bits" | "ip4_addr"
+          | "in" | "dup" | "as"
+\end{Verbatim}
+From highest to lowest precedence, postfix \verb|*| and \verb|as|
+associate to the left, prefix \verb|!| to the right, then sequential
+composition and finally union each associate to the left.
+Parentheses override this order. The final identifier selects a bound policy.
+
+\subsection{Abstract syntax and values}
+Let $H,x,f$ range over identifiers for headers, policies, and fields.
+Use $n>0$ for bit widths and $\ell$ for source literals.
+\[
+\begin{aligned}
+ e &::= x\mid\mathsf{packet}\ H\ s\npin e
+       \mid\mathsf{let}\ x:\tau=\rho\npin e\\
+ s &::= \{f_1:\beta_1,\ldots,f_k:\beta_k\}\quad(k\geq1)\\
+ \beta &::= \mathsf{Bit}(n)\mid\mathsf{IPv4}\\
+ \sigma &::= H\mid H\langle\sigma\rangle\\
+ \tau &::= \sigma_1\npa\cdots\npa\sigma_m\quad(m\geq1)\\
+ \rho &::=0\mid1\mid x\mid f\sim\ell\mid f:=\ell\mid\mathsf{dup}
+       \mid {!}\rho\mid\rho_1\,;\rho_2\mid\rho_1+\rho_2
+       \mid\rho^*\mid\rho\npas\tau .
+\end{aligned}
+\]
+Schemas preserve declaration order. The field type $\mathsf{IPv4}$
+denotes an address. A header named \texttt{IPv4} has its own schema.
+An intersection is a finite set of simple types, so order and
+multiplicity do not matter. A simple type also denotes its singleton
+set. Requirements $\widehat\tau$ additionally admit $\top=\varnothing$,
+the identity for intersection. A binding or an \texttt{as} target
+must specify a nonempty type.
+
+Let $\operatorname{val}_b(s)$ read digits $s$ in base $b$ and let
+$\operatorname{bin}(n)$ omit leading zeros, with
+$\operatorname{bin}(0)=0$. The abstract value is
+$v=\operatorname{bin}(\operatorname{val}(\ell))\in\{0,1\}^+$, where
+\[
+\begin{aligned}
+ \operatorname{val}(s)&=\operatorname{val}_{10}(s),&
+ \operatorname{val}(\mathtt{0b}s)&=\operatorname{val}_2(s),\\
+ \operatorname{val}(\mathtt{0x}s)&=\operatorname{val}_{16}(s),&
+ \operatorname{val}(a.b.c.d)&=256^3a+256^2b+256c+d .
+\end{aligned}
+\]
+The prefix \texttt{0X} also denotes hexadecimal.
+Each octet lies in $[0,255]$. We retain $\ell$ alongside its value
+because the width check distinguishes spellings with the same value.
+
+\subsection{Environments and well-formedness}
+The environment $\Gamma=(\Sigma,\Pi,\Theta)$ consists of finite maps
+from header names to schemas and policy names to packet types, and a set
+$\Theta\subseteq\operatorname{dom}\Pi$ of predicate names.
+For fresh $H$, write $\Gamma[H=s]=(\Sigma[H\mapsto s],\Pi,\Theta)$.
+For a possibly shadowing binding, define
+\[
+ \Gamma[x:(\tau,\rho)]=(\Sigma,\Pi[x\mapsto\tau],\Theta'),\quad
+ \Theta'=\begin{cases}
+ \Theta\cup\{x\}&\npp(\rho),\\
+ \Theta\setminus\{x\}&\text{otherwise}.
+ \end{cases}
+\]
+The predicate test uses the old environment.
+A schema is well formed when it has at least one field and all names
+are distinct. For $\Sigma(H)=\{f_i:\beta_i\}_{i=1}^k$ let
+$F(H)=\{f_i\mid 1\leq i\leq k\}$ and
+$F(H\langle\sigma\rangle)=F(H)\cup F(\sigma)$, with $\Sigma$ implicit.
+\[
+ \frac{\Sigma(H)=s\quad\npwf(s)}{\npwf_\Sigma(H)}
+ \qquad
+ \frac{\npwf_\Sigma(H)\quad\npwf_\Sigma(\sigma)\quad
+ F(H)\cap F(\sigma)=\varnothing}
+ {\npwf_\Sigma(H\langle\sigma\rangle)}
+\]
+List fields from the outermost header inward. For
+$w(\mathsf{Bit}(n))=n$ and $w(\mathsf{IPv4})=32$, define
+\[
+ a_i=\sum_{j<i}w(\beta_j),\qquad
+ L_\Sigma(\sigma)(f_i)=(\beta_i,[a_i,a_i+w(\beta_i))).
+\]
+Two simple types are compatible, written $\mathsf{Compat}_\Sigma(\sigma_i,\sigma_j)$,
+when their layout maps agree on $F(\sigma_i)\cap F(\sigma_j)$.
+Distinct names may overlap. For $\tau=\{\sigma_1,\ldots,\sigma_m\}$,
+\[
+ \frac{\forall i\ \npwf_\Sigma(\sigma_i)\qquad
+       \forall i<j\ \mathsf{Compat}_\Sigma(\sigma_i,\sigma_j)}
+      {\npwf_\Sigma(\tau)}
+ \qquad \frac{}{\npwf_\Sigma(\top)}
+\]
+Set $L_\Sigma(\tau)=\bigcup_i L_\Sigma(\sigma_i)$ and
+$F(\tau)=\operatorname{dom}L_\Sigma(\tau)$. Each view begins at bit zero.
+
+\subsection{Predicate classification}
+The following rules define the least predicate class. In this appendix
+$\circ$ ranges over sequential composition and union.
+\[
+ \frac{c\in\{0,1\}}{\npp(c)}\quad
+ \frac{}{\npp(f\sim\ell)}\quad
+ \frac{x\in\Theta}{\npp(x)}
+\]
+\[
+ \frac{\npp(\rho)}{\npp({!}\rho)}\quad
+ \frac{\npp(\rho)}{\npp(\rho\npas\tau)}\quad
+ \frac{\npp(\rho_1)\quad\npp(\rho_2)}
+      {\npp(\rho_1\circ\rho_2)}
+\]
+Only a predicate can be negated. Its two possible outcomes are dropping
+the history and returning it unchanged.
+
+\subsection{Subtyping and reinterpretation}
+Subtyping checks prefixes. For $i\in\{1,2\}$ the generating rules are
+\[
+ \frac{}{H<:H}\quad
+ \frac{}{H\langle\sigma\rangle<:H}\quad
+ \frac{}{\tau<:\top}\quad
+ \frac{\sigma_1<:\sigma_2}
+ {H\langle\sigma_1\rangle<:H\langle\sigma_2\rangle}
+\]
+\[
+ \frac{\tau_i<:\sigma}{\tau_1\npa\tau_2<:\sigma}
+ \qquad
+ \frac{\tau<:\tau_1\quad\tau<:\tau_2}{\tau<:\tau_1\npa\tau_2}
+\]
+Reinterpretation allows a required sequence to start inside a target.
+\[
+ \frac{\sigma'<:\sigma}{\npoc(\sigma,\sigma')}
+ \qquad
+ \frac{\npoc(\sigma,\sigma')}{\npoc(\sigma,H\langle\sigma'\rangle)}
+\]
+\[
+ \widehat\tau\preceq\tau\iff
+ \forall\sigma\in\widehat\tau\ \exists\sigma'\in\tau\quad
+ \npoc(\sigma,\sigma').
+\]
+A single component can satisfy multiple requirements. For example,
+$\mathsf{IPv4}\npa\mathsf{TCP}\preceq\mathsf{IPv4}\langle\mathsf{TCP}\rangle$.
+The empty requirement satisfies $\top\preceq\tau$ for every target.
+
+\subsection{Typing judgments}
+An expression selects a policy of declared type $\tau$.
+A policy synthesizes a pair of a nominal requirement and a set of
+unresolved fields. Write $R=(\widehat\tau,U)$ for such a pair.
+\[
+ \frac{\Pi(x)=\tau}{\Gamma\vdash x:\tau}
+ \quad
+ \frac{H\notin\operatorname{dom}\Sigma\quad\npwf(s)\quad
+       \Gamma[H=s]\vdash e:\tau}
+ {\Gamma\vdash\mathsf{packet}\ H\ s\npin e:\tau}
+\]
+\[
+ \frac{\begin{gathered}
+ \npwf_\Sigma(\tau)\quad\Gamma\vdash\rho\Rightarrow(\widehat\tau,U)
+ \quad\tau<:\widehat\tau\\
+ U\subseteq F(\tau)\quad\Gamma[x:(\tau,\rho)]\vdash e:\tau'
+ \end{gathered}}
+ {\Gamma\vdash\mathsf{let}\ x:\tau=\rho\npin e:\tau'}
+\]
+For $\diamond\in\{\sim,{:=}\}$ the policy rules are
+\[
+ \frac{c\in\{0,1,\mathsf{dup}\}}{\Gamma\vdash c\Rightarrow(\top,\varnothing)}
+ \quad\frac{\Pi(x)=\tau}{\Gamma\vdash x\Rightarrow(\tau,\varnothing)}
+ \quad\frac{}{\Gamma\vdash f\diamond\ell\Rightarrow(\top,\{f\})}
+\]
+\[
+ \frac{\Gamma\vdash\rho\Rightarrow R\quad\npp(\rho)}
+ {\Gamma\vdash {!}\rho\Rightarrow R}
+ \qquad\frac{\Gamma\vdash\rho\Rightarrow R}{\Gamma\vdash\rho^*\Rightarrow R}
+\]
+\[
+ \frac{\Gamma\vdash\rho_1\Rightarrow(\widehat\tau_1,U_1)\quad
+       \Gamma\vdash\rho_2\Rightarrow(\widehat\tau_2,U_2)\quad
+       \npwf_\Sigma(\widehat\tau_1\npa\widehat\tau_2)}
+ {\Gamma\vdash\rho_1\circ\rho_2\Rightarrow
+   (\widehat\tau_1\npa\widehat\tau_2,U_1\cup U_2)}
+\]
+\[
+ \frac{\Gamma\vdash\rho\Rightarrow(\widehat\tau,U)\quad
+       \npwf_\Sigma(\tau)\quad\widehat\tau\preceq\tau\quad U\subseteq F(\tau)}
+ {\Gamma\vdash\rho\npas\tau\Rightarrow(\tau,\varnothing)}
+\]
+
+\subsection{Transpilation and policy resolution}
+A source expression $e$ translates to a KATch\textsuperscript{2}
+expression $E$ by the following partial function.
+\[
+ \frac{(\varnothing,\varnothing,\varnothing)\vdash e:\tau\quad
+ \npres_{\varnothing}(e)=e'\quad
+ \varnothing,\varnothing\vdash e'\Downarrow E}
+ {\mathsf{transpile}(e)=E}
+\]
+The finite map $\Delta$ stores fully expanded policy bodies.
+Write $S=\npsub_\Delta$. A missing reference makes $S$ undefined.
+For $c\in\{0,1,\mathsf{dup},f\sim\ell,f:=\ell\}$,
+\[
+\begin{aligned}
+ S(c)&=c,& S(x)&=\Delta(x),\\
+ S({!}\rho)&={!}S(\rho),& S(\rho^*)&=(S(\rho))^*,\\
+ S(\rho\npas\tau)&=S(\rho)\npas\tau,&
+ S(\rho_1\circ\rho_2)&=S(\rho_1)\circ S(\rho_2).
+\end{aligned}
+\]
+With $\rho'=S(\rho)$, resolution preserves the final identifier.
+\[
+\begin{aligned}
+ \npres_\Delta(x)&=x,\\
+ \npres_\Delta(\mathsf{packet}\ H\ s\npin e)
+   &=\mathsf{packet}\ H\ s\npin\npres_\Delta(e),\\
+ \npres_\Delta(\mathsf{let}\ x:\tau=\rho\npin e)
+   &=\mathsf{let}\ x:\tau=\rho'\npin\npres_{\Delta[x\mapsto\rho']}(e).
+\end{aligned}
+\]
+In \verb|let p : H = !p in ...| the inner reference uses the previous
+binding. A subsequent definition cannot change an expanded body.
+
+\subsection{Literal encoding and policy lowering}
+Let $n=\operatorname{val}(\ell)$ and let $s$ contain the digits without
+the base prefix. Integer values must fit in 128 unsigned bits.
+The first IPv4 octet is most significant. The vector below stores the
+least significant bit first.
+\[
+ m(\ell)=\begin{cases}
+ |\operatorname{bin}(n)|&\text{decimal},\\
+ |s|&\text{binary},\\
+ 4|s|&\text{hexadecimal},\\
+ 32&\text{IPv4},
+ \end{cases}
+ \qquad
+ \npbits(\ell)=\left\langle\left\lfloor n/2^i\right\rfloor
+ \bmod 2\right\rangle_{i=0}^{m(\ell)-1}.
+\]
+For example, \texttt{0x001} and \texttt{1} denote the same number
+but require twelve bits and one bit, respectively.
+KATch\textsuperscript{2} zero-extends shorter vectors for tests and
+assignments. The prototype checks widths here and permits any fitting
+bit pattern for an address.
+
+The judgment $L\vdash\rho\Downarrow(p,N)$ yields a target policy and
+a map of required aliases. Form $\mathsf{alias}(f,a,b)$ by joining the
+three arguments with underscores, as in \texttt{ip\_dst\_240\_272}.
+\[
+ \frac{L(f)=(\beta,[a,b))\quad u=\npbits(\ell)\quad |u|\leq b-a
+ \quad y=\mathsf{alias}(f,a,b)}
+ {L\vdash(f,\ell)\Downarrow(y,u,\{y\mapsto[a,b)\})}
+\]
+\[
+ \frac{L\vdash(f,\ell)\Downarrow(y,u,N)}
+ {L\vdash f\diamond\ell\Downarrow(y\diamond u,N)}
+ \qquad
+ \frac{c\in\{0,1,\mathsf{dup}\}}{L\vdash c\Downarrow(c,\varnothing)}
+\]
+\[
+ \frac{L\vdash\rho\Downarrow(p,N)}{L\vdash {!}\rho\Downarrow({!}p,N)}
+ \quad
+ \frac{L\vdash\rho\Downarrow(p,N)}{L\vdash\rho^*\Downarrow(p^*,N)}
+ \quad
+ \frac{L\vdash\rho\Downarrow(p,N)}{L\vdash\rho\npas\tau'\Downarrow(p,N)}
+\]
+\[
+ \frac{L\vdash\rho_1\Downarrow(p_1,N_1)\quad
+       L\vdash\rho_2\Downarrow(p_2,N_2)}
+ {L\vdash\rho_1\circ\rho_2\Downarrow(p_1\circ p_2,N_1\cup N_2)}
+\]
+A missing field, invalid literal, or excessive width makes lowering
+undefined. The enclosing binding supplies the layout for every rule.
+
+\subsection{Expression lowering and aliases}
+In $\Sigma,D\vdash e\Downarrow E$, $D$ records aliases already in scope.
+Treat maps as sets of pairs. Sort $A=N\setminus D$ by increasing start
+offset, breaking ties lexicographically by alias. Define
+$\mathsf{bind}(\varnothing,E)=E$. For first entry $y\mapsto[a,b)$
+and remaining entries $A'$, define
+\[
+ \mathsf{bind}(A,E)=\mathsf{let}\ y=\mathtt{\&x[}a\mathtt{..}b\mathtt{]}
+ \npin\mathsf{bind}(A',E).
+\]
+\[
+ \frac{}{\Sigma,D\vdash x\Downarrow x}\qquad
+ \frac{\Sigma[H\mapsto s],D\vdash e\Downarrow E}
+ {\Sigma,D\vdash\mathsf{packet}\ H\ s\npin e\Downarrow E}
+\]
+\[
+ \frac{L_\Sigma(\tau)\vdash\rho\Downarrow(p,N)\quad
+       A=N\setminus D\quad\Sigma,D\cup A\vdash e\Downarrow E}
+ {\Sigma,D\vdash\mathsf{let}\ x:\tau=\rho\npin e\Downarrow
+ \mathsf{bind}(A,\mathsf{let}\ x=p\npin E)}
+\]
+Each alias enters scope just before the first binding that needs it.
+Header declarations disappear. Policy bindings and the final identifier remain.
+
+\subsection{Nested reinterpretation example}
+\begin{Verbatim}[frame=single,fontsize=\small]
+packet A { a: bits[8] } in
+packet B { b: bits[16] } in
+packet C { c: bits[4] } in
+let p : C = c ~ 0xA in
+let q : A<B<C>> = (p as B<C>) as A<B<C>> in q
+\end{Verbatim}
+Resolution substitutes the body of \texttt{p} in \texttt{q}.
+Both reinterpretations in \texttt{q} keep the same outer layout.
+The two bindings therefore yield the following aliases.
+\begin{Verbatim}[frame=single,fontsize=\small]
+let c_0_4 = &x[0..4] in
+let p = c_0_4 ~ 0xA in
+let c_24_28 = &x[24..28] in
+let q = c_24_28 ~ 0xA in q
+\end{Verbatim}
+\endgroup

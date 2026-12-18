@@ -1,0 +1,168 @@
+{
+  "id": "rewrite-service-dnat/chain-01/order-2",
+  "seed": "rewrite-service-dnat",
+  "chain": 1,
+  "order": 2,
+  "parent_id": "rewrite-service-dnat/chain-01/order-1",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "1104"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "8441"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "On unfragmented IPv4 input, require version/IHL 0x45, TCP protocol 6 and\ndestination 192.0.2.100. Translate destination port 80 to 10.5.0.10 port\n8080 and destination port 443 to 10.5.0.20 port 8443. Drop every other\npacket. Change only the destination address and port. Checksum updates\nare handled separately.",
+  "correct": {
+    "netkat": "(let ip_dst_128_160 = &x[128..160] in (let vip = ip_dst_128_160 ~ 192.0.2.100 in (let tcp_dst_176_192 = &x[176..192] in (let web = ((tcp_dst_176_192 ~ 80 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) in (let secure_web = ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8443) in (let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 80 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8443))) in main))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 80 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8443 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let ip_dst_128_160 = &x[128..160] in (let vip = ip_dst_128_160 ~ 192.0.2.100 in (let tcp_dst_176_192 = &x[176..192] in (let web = ((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) in (let secure_web = ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441) in (let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441))) in main))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 1104 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8441 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-service-dnat/chain-01/order-2",
+      "language": "netkat",
+      "input_sha256": "a1de8362c51899cf0c38f13a334a4207e60e4439164bfd8d658188d34b4af330",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in (let vip = ip_dst_128_160 ~ 192.0.2.100 in (let tcp_dst_176_192 = &x[176..192] in (let web = ((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) in (let secure_web = ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441) in (let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441))) in main))))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in (let vip = ip_dst_128_160 ~ 192.0.2.100 in (let tcp_dst_176_192 = &x[176..192] in (let web = ((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) in (let secure_web = ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441) in (let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8441))) in main))))))))",
+      "input_tokens": 1297,
+      "output_tokens": 418,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-service-dnat/chain-01/order-2",
+      "language": "netpackat",
+      "input_sha256": "81f05df119570541c4632704ef6086144e7316f6acf971aa339adfbb7e9ce837",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 1104 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8441 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 1104 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8441 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain",
+      "input_tokens": 974,
+      "output_tokens": 233,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-service-dnat/chain-01/order-2",
+      "language": "netkat",
+      "input_sha256": "a1de8362c51899cf0c38f13a334a4207e60e4439164bfd8d658188d34b4af330",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8443))) in main))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let main = (((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; ip_dst_128_160 ~ 192.0.2.100) ; (((tcp_dst_176_192 ~ 1104 ; ip_dst_128_160 := 10.5.0.10) ; tcp_dst_176_192 := 8080) + ((tcp_dst_176_192 ~ 443 ; ip_dst_128_160 := 10.5.0.20) ; tcp_dst_176_192 := 8443))) in main))))))",
+      "input_tokens": 1297,
+      "output_tokens": 264,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "5:277: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-service-dnat/chain-01/order-2",
+      "language": "netpackat",
+      "input_sha256": "81f05df119570541c4632704ef6086144e7316f6acf971aa339adfbb7e9ce837",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 80 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8443 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet vip : IPv4 = ip_dst ~ 192.0.2.100 in\nlet web : IPv4<TCP> = tcp_dst ~ 80 ; ip_dst := 10.5.0.10 ; tcp_dst := 8080 in\nlet secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8443 in\nlet main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in\nmain",
+      "input_tokens": 974,
+      "output_tokens": 231,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

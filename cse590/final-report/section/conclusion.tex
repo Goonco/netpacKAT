@@ -1,0 +1,5 @@
+\section{Conclusion and Future Work}
+\label{sec:future-work}
+A network carrying both IPv4 and ARP traffic needs to distinguish packets sent to an address from requests to resolve it. Named records make this distinction explicit in the fields available to each policy. The enclosing Ethernet policy still supplies the protocol test. Nested headers also show why a translation must retain layout information until it resolves field accesses.
+
+We defer the refinement types proposed in our original plan to future work. For example, a refinement could record that a successful \texttt{ethtype = 0x0800} test selects IPv4 frames. A checker could then require this fact before allowing an IPv4 focus and invalidate it after an assignment to \texttt{ethtype}. In the current design, the programmer is responsible for that check.

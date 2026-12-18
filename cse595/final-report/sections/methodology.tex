@@ -1,0 +1,167 @@
+% !TeX root = ../main.tex
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem Formulation}
+We formulate network policy repair as a program repair task. Each repair task originates from a seed $(S, P)$, where $S$ is a natural-language specification and $P$ is a seed policy that satisfies $S$. We generate a mutated policy by applying a sequence of $n$ mutation operators $\mu_1, \ldots, \mu_n$ to $P$. Their composition defines an $n$th-order mutation
+\begin{equation}
+	\mu^{(n)} = \mu_n \circ \cdots \circ \mu_1,
+\end{equation}
+where $n \in \mathbb{N}_{>0}$ denotes the mutation order.
+
+Given the specification $S$ and the mutated policy $P' = \mu^{(n)}(P)$, a language model $M$ must generate a complete repaired policy $\hat{P}$ in the same language,
+\begin{equation}
+	\hat{P} = M(S, P').
+\end{equation}
+The model has no access to the reference policy, the mutation locations, or the mutation history.
+
+We consider a repair successful if $\hat{P}$ is semantically equivalent to $P$,
+\begin{equation}
+	\llbracket \hat{P} \rrbracket
+	= \llbracket P \rrbracket,
+\end{equation}
+where $\llbracket P \rrbracket$ denotes the semantics of $P$. The repaired policy may differ syntactically from the reference policy as long as both produce identical behavior for every possible input.
+
+\subsection{Seed Policy Construction}
+
+We construct seed policies for five categories of network operations: packet filtering, access control, routing, header rewriting, and multi-protocol processing.
+
+For example, one of our routing policies assigns egress ports based on IPv4 destination addresses. Its specification reads:
+
+\begin{quote}
+	\small
+	An IPv4 packet is preceded by switch metadata. Set the egress port to 2 for destination 10.8.0.10, to 4 for 10.8.0.20 and to 6 for 10.8.0.30. Drop packets for unknown destinations. Preserve the ingress port and all IP fields.
+\end{quote}
+
+We implement this policy in NetPacKAT using three branches, one for each destination address. We omit the packet declarations for brevity.
+
+\begin{codeblock}
+	\begin{verbatim}
+let web : Switch<IPv4> =
+  ip_dst ~ 10.8.0.10; egress := 2 in
+let mail : Switch<IPv4> =
+  ip_dst ~ 10.8.0.20; egress := 4 in
+let storage : Switch<IPv4> =
+  ip_dst ~ 10.8.0.30; egress := 6 in
+let main : Switch<IPv4> =
+  web + mail + storage in
+main
+\end{verbatim}
+\end{codeblock}
+
+The type \texttt{Switch<IPv4>} indicates that switch metadata precedes the IPv4 header. Each branch tests the destination address and updates only the egress port. Since the three branches are combined by union, packets that match none of them are dropped.
+
+We type-check each reference policy $P$ before applying mutations. For every mutant derived from the same seed, we retain the original specification $S$ as the model input and use $P$ as the ground truth for evaluating repairs.
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=\textwidth]{repair-pipeline.pdf}
+	\caption{TestCase Generation and  Pipeline}
+	\label{fig:repair-pipeline}
+\end{figure*}
+
+\subsection{Mutation Operators}
+
+We introduce mutations directly into the abstract syntax tree (AST) of each NetPacKAT seed policy. Our mutator supports three operators, all of which preserve the original packet declarations and type annotations. We illustrate each operator using the routing policy from the previous subsection.
+
+\paragraph{Constant Replacement.}
+This operator flips a single bit in a constant used in a field test or assignment, keeping the resulting value within the field's bit width. In the \texttt{mail} branch, changing \verb|egress := 4| to \verb|egress := 5| redirects packets destined for \texttt{10.8.0.20} to port~5 instead of port~4.
+
+\paragraph{Guard Removal.}
+Given a sequential composition $g \mathbin{;} p$, where $g$ is a predicate, we remove $g$ and retain $p$. Removing the destination address test from the \texttt{web} branch leaves only \verb|egress := 2|. The branch now forwards every packet to port~2 regardless of its destination.
+
+\paragraph{Branch Removal.}
+This operator removes either branch of a union $p + q$. For example, removing \texttt{storage} from \verb|web + mail + storage| leaves no matching branch for packets destined for \texttt{10.8.0.30}, causing the policy to drop them.
+
+\paragraph{Cumulative Mutations.}
+We generate higher-order mutations by randomly selecting a sequence of mutation operators and their locations in the seed policy. We restrict mutations to non-overlapping locations in the AST so that one mutation cannot directly modify or remove another.
+
+Each sequence of $n$ mutations produces a chain of policies
+\begin{equation}
+	P^{(k)} = \mu^{(k)}(P),
+	\quad k \in \{1, \ldots, n\},
+\end{equation}
+where $P^{(k)}$ contains the first $k$ mutations in the sequence.
+
+We transpile each mutant into NetKAT and compare the resulting ASTs after desugaring to eliminate duplicates. Even when mutations occur at distinct locations, removing a branch can make an earlier modification irrelevant. We therefore omit each previous mutation in turn and discard the chain if any omission leaves the desugared AST unchanged.
+
+\subsection{Paired Dataset Generation}
+
+Each repair case consists of a mutated NetPacKAT policy and its NetKAT translation. As shown in Figure~\ref{fig:repair-pipeline}, we apply mutations before transpilation so that both programs contain the same underlying faults.
+
+Let $T$ denote the transpilation function from NetPacKAT to NetKAT. Given a mutated policy $P'$ and its original specification $S$, we construct a pair of model inputs
+\begin{equation}
+	\begin{aligned}
+		I_{\text{typed}}   & = (S, P'),    \\
+		I_{\text{untyped}} & = (S, T(P')).
+	\end{aligned}
+\end{equation}
+Since transpilation preserves the semantics of the policy, both programs exhibit identical behavior,
+\begin{equation}
+	\llbracket P' \rrbracket
+	= \llbracket T(P') \rrbracket.
+\end{equation}
+
+The transpiler resolves policy references and computes the absolute bit offsets of each field from the packet declarations and type annotations. It then replaces field accesses with bit-range aliases and removes the declarations and annotations.
+
+Consider the constant replacement in the \texttt{mail} branch from the previous subsection.
+
+\begin{codeblock}
+	\begin{verbatim}
+let mail : Switch<IPv4> =
+  ip_dst ~ 10.8.0.20; egress := 5 in
+\end{verbatim}
+\end{codeblock}
+
+The \texttt{Switch} header occupies the first 16 bits of the packet, with the \texttt{egress} field occupying bits \texttt{[8..16]}. Since the IPv4 destination address begins 128 bits into the IPv4 header, its absolute offset is $16 + 128 = 144$. The transpiler produces the following NetKAT fragment.
+
+\begin{codeblock}
+	\begin{verbatim}
+let egress_8_16 = &x[8..16] in
+let ip_dst_144_176 = &x[144..176] in
+let mail =
+  ip_dst_144_176 ~ 10.8.0.20;
+  egress_8_16 := 5 in
+\end{verbatim}
+\end{codeblock}
+
+Both programs forward packets destined for \texttt{10.8.0.20} to port~5 instead of port~4. In NetPacKAT, the type \texttt{Switch<IPv4>} makes the relationship between the two headers explicit. In NetKAT, the model must infer this relationship from the field names and bit ranges.
+
+We check each pair for consistency by parsing both generated source programs and transpiling the parsed NetPacKAT program again. Both must yield the same NetKAT AST as the original transpilation.
+
+Finally, we present $I_{\text{typed}}$ and $I_{\text{untyped}}$ to the same model $M$ in separate conversations. The model receives the same natural-language specification in both cases and repairs each program independently.
+
+\subsection{Semantic Equivalence Verification}
+
+We use KATch\textsuperscript{2} to evaluate the semantic correctness of the repaired policies generated by the LLM. To apply the same verification procedure to both representations, we first convert all policies into a common NetKAT representation. For NetPacKAT programs, we perform parsing, type checking, and transpilation, whereas NetKAT programs are parsed directly. We then desugar the resulting NetKAT expressions before verification.
+
+Let $Q$ and $\hat{Q}$ denote the resulting NetKAT representations of the reference policy and the repaired policy, respectively. We determine whether the two policies are semantically equivalent by checking the emptiness of their symmetric difference:
+\begin{equation}
+	Q \equiv \hat{Q}
+	\iff
+	\llbracket Q \rrbracket
+	\mathbin{\triangle}
+	\llbracket \hat{Q} \rrbracket
+	= \varnothing,
+\end{equation}
+where $\triangle$ denotes the symmetric difference between the sets of packet histories produced by the two policies for each input. An empty symmetric difference indicates that both policies exhibit identical behavior for all possible inputs.
+
+For example, in the routing policy presented in the previous subsections, a repair that correctly restores the egress port for packets destined for \texttt{10.8.0.20} but inadvertently modifies the forwarding behavior of other packets would fail the equivalence check. This allows us to detect unintended behavioral changes introduced during the repair process.
+
+For further error analysis, we classify generated repairs into four categories.
+
+\begin{itemize}
+	\item \textbf{Equivalent.}
+	      The repaired policy is semantically equivalent to the reference policy.
+
+	\item \textbf{Same as Buggy.}
+	      The repaired policy remains semantically equivalent to the mutated policy but differs from the reference policy.
+
+	\item \textbf{Different.}
+	      The repaired policy is semantically different from both the reference policy and the mutated policy.
+
+	\item \textbf{Invalid.}
+	      The generated program fails during parsing, type checking, transpilation, or desugaring.
+\end{itemize}
+
+Only repairs classified as \textit{Equivalent} are considered successful.

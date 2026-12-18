@@ -1,0 +1,200 @@
+\subsection{Transpiling to Untyped NetKAT}
+In this section, we describe an algorithm to transpile the Typed NetKAT we present in this paper to \citet{anderson2014netkat}'s untyped NetKAT. The main challenge with this transpiling effort comes in handling nested packets.
+
+We instantiate NetKAT's primitive fields with one field per bit. The half-open slice $x[i:j]$ denotes bits $i$ through $j-1$, so $x[0:8]$ denotes the first byte. A slice test or assignment abbreviates the sequential composition of the corresponding single-bit operations using the field value's bit encoding.
+
+A packet declaration may contain at most one field of type $\mathtt{any}$. If present, it must be the last field because its width may be unknown at compile time. Every preceding field must have a statically known width. This lets the compiler compute the starting offset of every field, including the $\mathtt{any}$ payload.
+
+Let $n$ be the starting bit offset of the packet and $s_j$ the width of field $f_j$. Field $f_i$ starts at $n + \sum_{j<i} s_j$. For a fixed-width field, the compiler uses the slice
+\[ x[\textsf{base} : \textsf{base} + s_i]. \]
+Focusing on an $\mathtt{any}$ field requires only its starting offset.
+
+Let $\textsf{sizeof}_\Gamma (f_i) = s_i$ and $\textsf{base}_{n, \Gamma} (f_i) = n + \sum_{j < i} \textsf{sizeof}_\Gamma (f_j)$.
+
+For example, if we had an IPv4 header defined as
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			packet IPv4 {
+			  _: bits[48]
+			  flags: bits[3]
+			  _: bits[13]
+			  ttl: bits[8]
+			  protocol: bits[8]
+			  _: bits[16]
+			  src: ip4_addr
+			  dst: ip4_addr
+			  data: any
+			}
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+the \texttt{src} field would map to \(x[n + 96 : n + 128]\). We can use the \texttt{\_} field to add padding bits we don't wish to model, aligning the bit offsets with the IEEE packet header definition.
+
+A policy such as \texttt{ip\_blacklist} can operate on an IPv4 header at several depths. The translation below takes the header's starting offset as a parameter. Our implementation delays resolving this offset until it emits the policy at each use site.
+
+Let $N_0$ be the declared input packet type of a well-typed policy $p$. The initial field context is $\Gamma_0=\Sigma(N_0)$. The initial offset is zero because the input packet begins at the first bit of the bit string. We define top-level compilation by
+\[
+	\textsf{compile}(N_0,p) := \textsf{compile}_{0,\Sigma(N_0)}(p).
+\]
+Each focus operation updates the field context and offset for its inner policy to reflect the layout of the nested packet.
+
+The following rules define how $\textsf{compile}_{n,\Gamma}$ translates typed NetKAT expressions into untyped NetKAT expressions.
+
+\[
+	\textsf{compile}_{n,\Gamma} (\texttt{1}) := \texttt{1}
+	\qquad
+	\textsf{compile}_{n,\Gamma} (\texttt{0}) := \texttt{0}
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (f_i) := x[\textsf{base}_{n, \Gamma} (f_i) : \textsf{base}_{n, \Gamma} (f_i) + \textsf{sizeof}_\Gamma (f_i)]
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (f_i = v) := \textsf{compile}_{n,\Gamma} (f_i) = v
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (f_i \gets v) := \textsf{compile}_{n,\Gamma} (f_i) \gets v
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (p + q) := \textsf{compile}_{n,\Gamma} (p) + \textsf{compile}_{n,\Gamma} (q)
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (p \cdot q) := \textsf{compile}_{n,\Gamma} (p) \cdot \textsf{compile}_{n,\Gamma} (q)
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (\neg a) := \neg \textsf{compile}_{n,\Gamma} (a)
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (p^*) := (\textsf{compile}_{n,\Gamma} (p))^*
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (\textsf{dup}) := \textsf{dup}
+\]
+\[
+	\textsf{compile}_{n,\Gamma} (f_i \textsf{ as T } \{ p \}) := \textsf{compile}_{n',\Gamma'} (p) \qquad n' = \textsf{base}_{n, \Gamma} (f_i), \quad \Gamma' = \Sigma(\textsf{T})
+\]
+
+\subsubsection{OCaml implementation}
+The compiler uses \texttt{ocamllex} and \texttt{ocamlyacc} to parse packet declarations, policy bindings, and an entry policy. The \texttt{compile} function in \texttt{compiler.ml} processes declarations in source order. For each packet, \texttt{layout} records the type and relative bit offset of each named field. Padding advances the offset without introducing a name. A nested packet inherits its previously computed width. If that width is unknown, the compiler rejects any subsequent field because it cannot determine where that field starts.
+
+For each policy binding, \texttt{check} traverses the syntax tree once and stores the declared input type, a flag indicating whether the policy is a predicate, and an intermediate term. A reference must match the current input type. The flag lets the checker reject negation of an assignment even when the assignment is hidden behind a policy name.
+
+For a field test or assignment, \texttt{Literal.encode} checks the literal against the field type and converts it to bits. The checker stores the operation, bits, and relative offset in a \texttt{Slice} node. For a focus, it checks the body in the target packet's field context and wraps the result in a \texttt{Shift} node carrying the field's offset. A field with a named packet type permits only that type as the target, whereas an \texttt{any} field permits any declared packet type.
+
+The \texttt{render} function starts at offset zero and adds each \texttt{Shift} to the base for its subtree. At a \texttt{Slice}, it adds the field's relative offset and emits one NetKAT operation per bit. The \texttt{--slices} option prints each multi-bit operation as a single half-open range for inspection.
+
+\subsubsection{Soundness of Compilation}
+
+We prove that compilation preserves the entire packet history. We assume that field declarations are ordered and that each tested or assigned field has a fixed width and an injective encoding of its values. We assume the layout restriction above, so all accessed offsets are statically known. Whenever execution reaches a focus, the payload must admit the requested layout, with the same bits and length under either interpretation. This condition applies also after updates and on every iteration. The programmer supplies the necessary protocol guards. As in NetKAT, $a$ in $\neg a$ ranges over predicates.
+
+$B_\Gamma(r)$ is the bit-string representation of the typed packet $r$
+under the layout specified by $\Gamma$. We concatenate the field
+encodings in declaration order, including padding and payload bits.
+For a history, $B_\Gamma$ encodes each packet separately and preserves
+their order. For a set of histories, it encodes each history in the set.
+Write $C_{n,\Gamma}$ for $\mathsf{compile}_{n,\Gamma}$.
+
+\begin{theorem}[Soundness]
+	Suppose $\Gamma=\Sigma(N)$ and $\Gamma\vdash p:N\to N$.
+	For every nonempty history $h$ satisfying the assumptions above,
+	\[
+		\llbracket C_{0,\Gamma}(p)\rrbracket(B_\Gamma(h))
+		= B_\Gamma(\llbracket p\rrbracket(h)).
+	\]
+\end{theorem}
+
+In other words, running the compiled policy on the encoded input history produces the same set of histories as running the typed policy first and then encoding its results.
+
+\begin{proof}
+	The premise of \textsc{T-Focus} runs a policy on a payload alone,
+	whereas the compiled policy sees the enclosing packet and its history.
+	We therefore strengthen the claim. Let $u$ and $v$ be arbitrary bit
+	strings surrounding the current layout and let $k$ be an arbitrary
+	tail of target packets. Define
+	\[
+		E_{\Gamma,u,v,k}(h) =
+		[\,u\,B_\Gamma(r)\,v \mid r\in h\,]\concat k,
+	\]
+	where juxtaposition concatenates bits. Thus each entry receives the same surrounding bits, and the tail is appended once. Extend $E$ to sets by direct image. We prove by rule induction on the typing derivation that for every such embedding $E$, with $n=|u|$,
+	\begin{equation}\label{eq:embedded-soundness}
+		\llbracket C_{n,\Gamma}(p)\rrbracket(E(h))
+		= E(\llbracket p\rrbracket(h)).
+	\end{equation}
+
+	\textsc{T-Pass} and \textsc{T-Drop}.
+	Both sides yield $\{E(h)\}$ for pass and $\emptyset$ for drop.
+
+	\textsc{T-Test} and \textsc{T-Assign}.
+	Write $h=r::t$. By concatenation, the encoding of $f_i$ in
+	$u\,B_\Gamma(r)\,v$ starts at $|u|+\sum_{j<i}s_j$ and occupies
+	exactly $s_i$ bits. This is precisely the compiled slice.
+	Injectivity makes the two tests succeed on the same inputs, and
+	success preserves the history. Writing a value $w$ replaces just
+	those bits, giving $u\,B_\Gamma(r[f_i:=w])\,v$.
+	The rest of the history is unchanged, so the result is the singleton
+	containing $E(r[f_i:=w]::t)$.
+
+	\textsc{T-Dup}.
+	For $h=r::t$, duplicating the head of $E(h)$ gives $E(r::r::t)$.
+	In particular, $k$ still occurs only once.
+
+	\textsc{T-Plus}.
+	Apply the two induction hypotheses to the branches and use that
+	direct image distributes over union.
+
+	\textsc{T-Seq}.
+	Abbreviate $C_{n,\Gamma}$ by $C$. The induction hypothesis for $p$
+	identifies the intermediate histories. Applying the hypothesis for
+	$q$ to each such history gives
+	\[
+		\begin{aligned}
+			\llbracket C(p)\cdot C(q)\rrbracket(E(h))
+			 & = \bigcup_{h'\in\llbracket p\rrbracket(h)}
+			\llbracket C(q)\rrbracket(E(h'))              \\
+			 & = \bigcup_{h'\in\llbracket p\rrbracket(h)}
+			E(\llbracket q\rrbracket(h'))
+			= E(\llbracket p\cdot q\rrbracket(h)).
+		\end{aligned}
+	\]
+
+	\textsc{T-Neg}.
+	A predicate either drops its input or returns it unchanged.
+	The induction hypothesis equates success on $h$ with success on
+	$E(h)$. Negation exchanges these two outcomes on both sides.
+
+	\textsc{T-Star}.
+	By induction on $m$, the claim holds for $m$ repetitions of $p$.
+	Zero repetitions give pass. The step composes the result for $m$
+	with the rule induction hypothesis for $p$ as in \textsc{T-Seq}.
+	Taking the union over $m\geq 0$ proves the claim for $p^*$.
+
+	\textsc{T-Focus}.
+	Let $h=r::t$, $\Gamma'=\Sigma(\mathsf{T})$, and split the head at
+	the focused field as
+	$B_\Gamma(r)=a\,B_{\Gamma'}(r.f_i)\,b$.
+	The compiled offset is $n'=|ua|=\mathsf{base}_{n,\Gamma}(f_i)$.
+	Choose the inner embedding $E'=E_{\Gamma',ua,bv,E(t)}$, using
+	$E(\langle\rangle)=k$ when $t$ is empty. Then
+	$E'(r.f_i::\langle\rangle)=E(h)$. By the compilation rule and the
+	induction hypothesis for the inner policy $p$, the compiled focus yields
+	\[
+		\llbracket C_{n',\Gamma'}(p)\rrbracket(E(h))
+		= \{E'(h') \mid h'\in
+		\llbracket p\rrbracket(r.f_i::\langle\rangle)\}.
+	\]
+	For every such $h'$, the surrounding bits $a,b$ come from the original head $r$. Expanding $E'$ therefore gives
+	\[
+		E'(h') = [\,ua\,B_{\Gamma'}(x)\,bv \mid x\in h'\,]\concat E(t)
+		= E([\,r[f_i:=x]\mid x\in h'\,]\concat t).
+	\]
+	This is exactly the reconstruction in the source semantics of focus, including when $p$ produces several entries through $\mathsf{dup}$. This completes the rule induction. Taking $u,v$ and $k$ empty in Equation~\eqref{eq:embedded-soundness} gives the theorem.
+\end{proof}

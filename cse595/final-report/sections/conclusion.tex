@@ -1,0 +1,18 @@
+% !TeX root = ../main.tex
+\section{Conclusion}
+\label{sec:conclusion}
+
+The 7B and 14B models repair more reachability bugs in NetPacKAT than in NetKAT with or without examples. With three examples, the 14B model achieves verified repair rates of 81.8\% and 34.0\%, respectively. The 1.5B model rarely succeeds in either language. Packet types may help models reuse header tests by letting the transpiler compute bit offsets.
+
+\subsection{Division of Work}
+
+I conducted this study independently because it builds on my NetPacKAT implementation for CSE~590. I built the data generation pipeline, designed the prompts, ran inference, verified the repairs, and analyzed the results.
+
+\subsection{Limitations}
+
+We derive all 500 cases by mutating 20 seed policies. Since transpilation also inlines policies and lengthens prompts, we cannot isolate the effect of type annotations.
+
+\subsection{Code Availability}
+
+We provide \href{https://github.com/Goonco/KATch2}{NetPacKAT and KATch\textsuperscript{2}} on GitHub, along with the \href{https://github.com/Goonco/cse595}{dataset, model responses, and scripts for inference and analysis}.
+

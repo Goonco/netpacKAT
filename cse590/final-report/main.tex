@@ -1,0 +1,57 @@
+% CSE 590 final project report template, Fall 2026: PACMPL format
+% (acmart, acmsmall), the same as the proposal and midterm update templates.
+% Build: latexmk -pdf main.tex
+% Citations go in references.bib; cite with \citet{key} or \citep{key}.
+
+\documentclass[acmsmall,screen,nonacm]{acmart}
+
+\usepackage{ebproof}
+\usepackage{stmaryrd}
+\usepackage{fancyvrb}
+
+\def\concat{+\!\!+}
+
+\citestyle{acmauthoryear}
+
+\begin{document}
+
+\title{Revealing Packet Structure through Types in NetKAT}
+
+% One \author block per group member (up to three).
+\author{Theo Ma}
+\affiliation{%
+	\institution{University of Michigan}
+	\city{Ann Arbor}
+	\country{USA}}
+\email{them@umich.edu}
+
+\author{Matthew Song}
+\affiliation{%
+	\institution{University of Michigan}
+	\city{Ann Arbor}
+	\country{USA}}
+\email{songkh@umich.edu}
+
+\input{section/abstract}
+
+\maketitle
+
+\input{section/introduction}
+\input{section/background}
+\input{section/approach-1}
+\input{section/approach-2}
+\input{section/evaluation}
+\input{section/related-work}
+\input{section/conclusion}
+\input{section/disclosure}
+\input{section/artifact}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{section/netpackat-specification}
+
+\end{document}
+

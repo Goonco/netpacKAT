@@ -1,0 +1,17 @@
+packet Switch {
+  ingress: bits[8]
+  egress: bits[8]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+let web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in
+let mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 68 in
+let storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in
+let main : Switch<IPv4> = web + mail + storage in
+main

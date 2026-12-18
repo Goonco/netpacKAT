@@ -1,0 +1,395 @@
+{
+  "id": "route-priority-path/chain-04/order-1",
+  "seed": "route-priority-path",
+  "chain": 4,
+  "order": 1,
+  "parent_id": null,
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "38"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    }
+  ],
+  "specification": "Switch metadata precedes each IPv4 packet. Accept input only on ports 1\nand 2. Direct packets with DSCP 46 or 34 to egress port 5. Direct all\nother DSCP values on those two inputs to egress port 9. Drop traffic\nfrom other inputs. Preserve the ingress port and every IPv4 field.",
+  "correct": {
+    "netkat": "(let dscp_8_14 = &x[8..14] in (let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in (let egress_8_16 = &x[8..16] in (let dscp_24_30 = &x[24..30] in (let expedited = ((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in (let standard = (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in (let ingress_0_8 = &x[0..8] in (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9))) in main))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let dscp_8_14 = &x[8..14] in (let realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34) in (let egress_8_16 = &x[8..16] in (let dscp_24_30 = &x[24..30] in (let expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in (let standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in (let ingress_0_8 = &x[0..8] in (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9))) in main))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "47966b328c031c81bb791cda3875b88af3b06d4bd285366cbcdb019cc6c0bc92",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let dscp_8_14 = &x[8..14] in (let realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34) in (let egress_8_16 = &x[8..16] in (let dscp_24_30 = &x[24..30] in (let expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in (let standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in (let ingress_0_8 = &x[0..8] in (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9))) in main))))))))",
+      "patch": "(let dscp_8_14 = &x[8..14] in (let realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34) in (let egress_8_16 = &x[8..16] in (let dscp_24_30 = &x[24..30] in (let expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in (let standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in (let ingress_0_8 = &x[0..8] in (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9))) in main))))))))",
+      "input_tokens": 1152,
+      "output_tokens": 306,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "e3c674acee593e89112b0e2749907445dfe5bd3714f3eb091cdbe909885709d4",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 905,
+      "output_tokens": 197,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "f6ca73388f76745ecdb7fe55014a736993758a98c68a91abbaa636ba7907fc59",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet dscp_8_14 = &x[8..14]\nlet realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34)\nlet egress_8_16 = &x[8..16]\nlet dscp_24_30 = &x[24..30]\nlet expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5)\nlet standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9)\nlet ingress_0_8 = &x[0..8]\nlet main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9)))\nmain\n```",
+      "patch": "let dscp_8_14 = &x[8..14]\nlet realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34)\nlet egress_8_16 = &x[8..16]\nlet dscp_24_30 = &x[24..30]\nlet expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5)\nlet standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9)\nlet ingress_0_8 = &x[0..8]\nlet main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9)))\nmain",
+      "input_tokens": 554,
+      "output_tokens": 296,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "c95d388cc8cf8b0297b2cf733108fd8a49c6d7a288daaea40bd0e63e312f27a6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackkat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 453,
+      "output_tokens": 204,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "f6ca73388f76745ecdb7fe55014a736993758a98c68a91abbaa636ba7907fc59",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let dscp_8_14 = &x[8..14] in\n (let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n  (let egress_8_16 = &x[8..16] in\n   (let dscp_24_30 = &x[24..30] in\n    (let expedited = (realtime ; egress_8_16 := 5) in\n     (let standard = (!(realtime) ; egress_8_16 := 9) in\n      (let ingress_0_8 = &x[0..8] in\n       (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ;\n                    ((realtime ; egress_8_16 := 5) +\n                     (!(realtime) ; egress_8_16 := 9))) in\n        main))))))))",
+      "patch": "(let dscp_8_14 = &x[8..14] in\n (let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n  (let egress_8_16 = &x[8..16] in\n   (let dscp_24_30 = &x[24..30] in\n    (let expedited = (realtime ; egress_8_16 := 5) in\n     (let standard = (!(realtime) ; egress_8_16 := 9) in\n      (let ingress_0_8 = &x[0..8] in\n       (let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ;\n                    ((realtime ; egress_8_16 := 5) +\n                     (!(realtime) ; egress_8_16 := 9))) in\n        main))))))))",
+      "input_tokens": 554,
+      "output_tokens": 225,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "c95d388cc8cf8b0297b2cf733108fd8a49c6d7a288daaea40bd0e63e312f27a6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 453,
+      "output_tokens": 204,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "47966b328c031c81bb791cda3875b88af3b06d4bd285366cbcdb019cc6c0bc92",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let dscp_8_14 = &x[8..14] in\n(let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n(let egress_8_16 = &x[8..16] in\n(let dscp_24_30 = &x[24..30] in\n(let expedited = ((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in\n(let standard = (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9) in\n(let ingress_0_8 = &x[0..8] in\n(let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((realtime ; egress_8_16 := 5) + (!(realtime) ; egress_8_16 := 9))) in main))))))))",
+      "patch": "(let dscp_8_14 = &x[8..14] in\n(let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n(let egress_8_16 = &x[8..16] in\n(let dscp_24_30 = &x[24..30] in\n(let expedited = ((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in\n(let standard = (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9) in\n(let ingress_0_8 = &x[0..8] in\n(let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((realtime ; egress_8_16 := 5) + (!(realtime) ; egress_8_16 := 9))) in main))))))))",
+      "input_tokens": 1152,
+      "output_tokens": 255,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "8:121: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "e3c674acee593e89112b0e2749907445dfe5bd3714f3eb091cdbe909885709d4",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 905,
+      "output_tokens": 197,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "47966b328c031c81bb791cda3875b88af3b06d4bd285366cbcdb019cc6c0bc92",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let dscp_8_14 = &x[8..14] in\n(let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n(let egress_8_16 = &x[8..16] in\n(let dscp_24_30 = &x[24..30] in\n(let expedited = ((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in\n(let standard = (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9) in\n(let ingress_0_8 = &x[0..8] in\n(let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9))) in main))))))))",
+      "patch": "(let dscp_8_14 = &x[8..14] in\n(let realtime = (dscp_8_14 ~ 46 + dscp_8_14 ~ 34) in\n(let egress_8_16 = &x[8..16] in\n(let dscp_24_30 = &x[24..30] in\n(let expedited = ((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in\n(let standard = (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9) in\n(let ingress_0_8 = &x[0..8] in\n(let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; (((dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 5) + (!(dscp_24_30 ~ 46 + dscp_24_30 ~ 34) ; egress_8_16 := 9))) in main))))))))",
+      "input_tokens": 1152,
+      "output_tokens": 302,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "e3c674acee593e89112b0e2749907445dfe5bd3714f3eb091cdbe909885709d4",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 46 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 5 in\nlet standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 905,
+      "output_tokens": 197,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "f6ca73388f76745ecdb7fe55014a736993758a98c68a91abbaa636ba7907fc59",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let dscp_8_14 = &x[8..14] in \n  let realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34) in \n  let egress_8_16 = &x[8..16] in \n  let dscp_24_30 = &x[24..30] in \n  let expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in \n  let standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in \n  let ingress_0_8 = &x[0..8] in \n  let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; \n    (((realtime ; egress_8_16 := 5) + \n      (!(realtime) ; egress_8_16 := 0x9))))) in \n  main)\n```",
+      "patch": "(let dscp_8_14 = &x[8..14] in \n  let realtime = (dscp_8_14 ~ 38 + dscp_8_14 ~ 34) in \n  let egress_8_16 = &x[8..16] in \n  let dscp_24_30 = &x[24..30] in \n  let expedited = ((dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 5) in \n  let standard = (!(dscp_24_30 ~ 38 + dscp_24_30 ~ 34) ; egress_8_16 := 0x9) in \n  let ingress_0_8 = &x[0..8] in \n  let main = ((ingress_0_8 ~ 1 + ingress_0_8 ~ 2) ; \n    (((realtime ; egress_8_16 := 5) + \n      (!(realtime) ; egress_8_16 := 0x9))))) in \n  main)",
+      "input_tokens": 554,
+      "output_tokens": 277,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "10:44: Expected 'in' after definition, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "route-priority-path/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "c95d388cc8cf8b0297b2cf733108fd8a49c6d7a288daaea40bd0e63e312f27a6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = (realtime as Switch<IPv4>) ; egress := 5 in\nlet standard : Switch<IPv4> = (!realtime as Switch<IPv4>) ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  dscp: bits[6]\n  ecn: bits[2]\n  before_protocol: bits[56]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet realtime : IPv4 = dscp ~ 38 + dscp ~ 34 in\nlet expedited : Switch<IPv4> = (realtime as Switch<IPv4>) ; egress := 5 in\nlet standard : Switch<IPv4> = (!realtime as Switch<IPv4>) ; egress := 9 in\nlet main : Switch<IPv4> = (ingress ~ 1 + ingress ~ 2) ; (expedited + standard) in\nmain",
+      "input_tokens": 453,
+      "output_tokens": 206,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    }
+  ]
+}

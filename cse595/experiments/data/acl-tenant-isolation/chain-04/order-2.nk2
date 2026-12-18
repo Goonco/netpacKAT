@@ -1,0 +1,10 @@
+packet Fabric {
+  source_zone: bits[8]
+  destination_zone: bits[8]
+  service_id: bits[8]
+} in
+let same_tenant : Fabric = source_zone ~ 33 ; destination_zone ~ 1 + destination_zone ~ 2 in
+let tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in
+let shared : Fabric = destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7) in
+let main : Fabric = same_tenant + tenant ; shared in
+main

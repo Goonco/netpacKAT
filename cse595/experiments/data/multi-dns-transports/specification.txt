@@ -1,0 +1,4 @@
+Pass unfragmented IPv4 traffic to resolver 198.51.100.53 only when version/IHL
+is 0x45 and the transport is either UDP (protocol 17) to port 53 or TCP
+(protocol 6) to port 53 or 853. All ports refer to the destination. Drop
+all other packets, including UDP to port 853. Do not change accepted packets.

@@ -1,0 +1,74 @@
+% !TeX root = ../main.tex
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Error Analysis}
+
+For the 1.5B model, adding three examples reduces the number of invalid outputs from 500 to 106 in NetKAT and from 160 to 27 in NetPacKAT (Table~\ref{tab:verification-outcomes}). However, most valid outputs still preserve the behavior of the mutated policy. Under three-shot prompting, the model returns the input program unchanged in 344 NetKAT cases and 379 NetPacKAT cases. Copying the input produces a valid program, which helps explain why the model achieves a VRR of only 0.2\% in each language despite the reduction in invalid outputs.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\setlength{\tabcolsep}{2pt}
+	\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lclrrrr@{}}
+		\toprule
+		Model & Shots & Language & Equiv. & Same & Diff. & Invalid \\
+		\midrule
+		\multirow{4}{*}{1.5B}
+		& \multirow{2}{*}{0} & NetKAT    &   0 &   0 &   0 & 500 \\
+		&                     & NetPacKAT &   0 & 327 &  13 & 160 \\
+		& \multirow{2}{*}{3} & NetKAT    &   1 & 375 &  18 & 106 \\
+		&                     & NetPacKAT &   1 & 390 &  82 &  27 \\
+		\midrule
+		\multirow{4}{*}{7B}
+		& \multirow{2}{*}{0} & NetKAT    &  45 &  32 & 139 & 284 \\
+		&                     & NetPacKAT & 173 &  27 & 175 & 125 \\
+		& \multirow{2}{*}{3} & NetKAT    &  73 &  16 & 125 & 286 \\
+		&                     & NetPacKAT & 286 &  21 & 165 &  28 \\
+		\midrule
+		\multirow{4}{*}{14B}
+		& \multirow{2}{*}{0} & NetKAT    &  96 &  10 & 128 & 266 \\
+		&                     & NetPacKAT & 322 &  12 &  96 &  70 \\
+		& \multirow{2}{*}{3} & NetKAT    & 170 &   7 & 132 & 191 \\
+		&                     & NetPacKAT & 409 &   2 &  60 &  29 \\
+		\bottomrule
+	\end{tabular*}
+	\caption{Verification outcomes for 500 responses per row. Valid outputs are equivalent to the reference (Equiv.), equivalent to the mutant (Same), or different from both (Diff.).}
+	\label{tab:verification-outcomes}
+\end{table}
+
+For the 7B and 14B models, most valid but incorrect repairs change the behavior of the mutated policy. Both models also produce substantially more invalid outputs in NetKAT. Under three-shot prompting, 175 of the 191 invalid NetKAT outputs from the 14B model fail during parsing. Of these, 153 contain unequal numbers of opening and closing parentheses. The nested \texttt{let} expressions in the transpiled programs may make it difficult to close each binding correctly.
+
+To examine whether invalid outputs alone account for the difference in repair rates, we restrict each comparison to pairs for which both outputs reach the equivalence check. NetPacKAT retains an advantage of 24.2 to 29.0 percentage points across the four settings in Table~\ref{tab:valid-pairs}. For example, under three-shot prompting, the 14B model produces two valid outputs for 284 pairs. It repairs 235 of these cases in NetPacKAT and 161 in NetKAT. The selected cases vary across settings, so we compare the two languages within each row.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcrrrr@{}}
+		\toprule
+		Model & Shots & Pairs & NetKAT & NetPacKAT & $\Delta$ \\
+		\midrule
+		\multirow{2}{*}{7B}
+		& 0 & 170 & 15.3 & 44.1 & +28.8 \\
+		& 3 & 207 & 34.8 & 58.9 & +24.2 \\
+		\midrule
+		\multirow{2}{*}{14B}
+		& 0 & 210 & 41.0 & 70.0 & +29.0 \\
+		& 3 & 284 & 56.7 & 82.7 & +26.1 \\
+		\bottomrule
+	\end{tabular*}
+	\caption{Verified repair rates (\%) among pairs with two valid outputs. We compute $\Delta$ in percentage points before rounding the rates.}
+	\label{tab:valid-pairs}
+\end{table}
+
+\subsection{Impact of Packet Type Information}
+
+% route-multicast-fanout/chain-03/order-1, 14B, three-shot
+One of these 284 pairs illustrates how packet types affect the reuse of a policy. For packets arriving on port~1, the multicast policy forwards traffic destined for \texttt{239.10.0.1} to ports~2 and~3 and traffic destined for \texttt{239.10.0.2} to ports~3 and~4. A mutation removes the destination test from the first branch. The 14B model reintroduces the test in both languages by reusing the policy named \texttt{video}.
+
+In NetKAT, \texttt{video} tests bits \texttt{[128..160]}, the position of the destination address within an IPv4 header. Since 16 bits of switch metadata precede the header, this test reads the last 16 bits of the source address and the first 16 bits of the destination address. Reusing \texttt{audio} introduces the same error into the previously correct second branch. The resulting policy drops packets destined for either multicast address.
+
+In the NetPacKAT repair, the model applies \texttt{as Switch<IPv4>} to the union of the two branches. This lets the model reuse both IPv4 policies while the transpiler computes the correct bit range, \texttt{[144..176]}, for both tests. KATch\textsuperscript{2} classifies the NetPacKAT repair as \textit{Equivalent} and the NetKAT repair as \textit{Different}.
+
+The two representations also differ in how they express policy composition. Transpilation replaces policy references with their definitions, so a test may appear in both a named policy and \texttt{main}. Correcting the named policy alone leaves the copy in \texttt{main} unchanged. Despite the additional packet declarations, NetPacKAT prompts are 24.4\% shorter on average in both prompting conditions (Table~\ref{tab:prompt-length}). Our experiment therefore measures the combined effect of these differences in representation. Isolating the contribution of type annotations would require a comparison that also controls for policy inlining and prompt length.

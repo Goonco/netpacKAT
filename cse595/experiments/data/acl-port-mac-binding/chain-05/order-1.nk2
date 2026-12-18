@@ -1,0 +1,14 @@
+packet Switch {
+  ingress: bits[8]
+  egress: bits[8]
+} in
+packet Ethernet {
+  mac_dst: bits[48]
+  mac_src: bits[48]
+  eth_type: bits[16]
+} in
+let first_host : Switch<Ethernet> = ingress ~ 1 ; mac_src ~ 0x020000000011 in
+let second_host : Switch<Ethernet> = ingress ~ 2 ; mac_src ~ 0x020000000022 in
+let third_host : Switch<Ethernet> = ingress ~ 131 ; mac_src ~ 0x020000000033 in
+let main : Switch<Ethernet> = first_host + second_host + third_host in
+main

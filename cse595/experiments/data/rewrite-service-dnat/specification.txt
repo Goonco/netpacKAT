@@ -1,0 +1,5 @@
+On unfragmented IPv4 input, require version/IHL 0x45, TCP protocol 6 and
+destination 192.0.2.100. Translate destination port 80 to 10.5.0.10 port
+8080 and destination port 443 to 10.5.0.20 port 8443. Drop every other
+packet. Change only the destination address and port. Checksum updates
+are handled separately.

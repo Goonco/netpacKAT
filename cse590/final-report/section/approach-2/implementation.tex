@@ -1,0 +1,18 @@
+\subsection{Prototype Implementation}
+\label{sec:np-implementation}
+
+The prototype includes both endpoints in each KATch\textsuperscript{2}
+alias. The two uses of \texttt{ip\_dst} in the Ethernet example thus
+have distinct names in the generated program. The transpiler binds
+each alias just before its first use. KATch\textsuperscript{2} expands
+the aliases and translates field operations into individual bit
+operations. We compare the generated policies with handwritten
+references at this level (Table~\ref{tab:np-transpilation}).
+
+A program can pass layout checking and still fail during translation,
+when the transpiler checks literal encodings. Decimal \texttt{1} fits
+in an eight-bit field, but \texttt{0x001} requires twelve bits.
+For an \texttt{ip4\_addr} field, the prototype accepts any binary
+literal that fits. Programmers also supply the protocol guards.
+Omitting the inner EtherType test leaves the destination offset
+unchanged even when the frame carries a different protocol.

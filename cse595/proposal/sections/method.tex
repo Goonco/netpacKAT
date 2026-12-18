@@ -1,0 +1,17 @@
+\section{Method and dataset}
+\paragraph{Task and labels.}
+Each seed consists of a policy $P$, a Boolean reachability query $q$, and its intended, verified answer $a=q(P)$. For a mutant $P'=\mu(P)$, we define
+\begin{equation}
+  y(P',q)=
+  \begin{cases}
+    1 & \text{if } q(P') \neq a,\\
+    0 & \text{if } q(P') = a.
+  \end{cases}
+\end{equation}
+A mutated program is assigned a positive label (buggy) if its answer to the reachability query differs from that of the original program. Whether the program passes or fails type checking does not affect this label. We compute the query answer using the NetKAT verifier after removing type annotations. Both changes from reachable to unreachable and changes from unreachable to reachable count as bugs.
+
+\paragraph{Construction.}
+We will curate routing, access-control, and tenant-isolation examples, validate their queries and seed annotations, and implement a mutation and labeling pipeline around the existing KATch2 symbolic query API. After a separate pilot, we target 30 evaluation seed cases with five mutants each, plus unmodified controls. Seeded random mutations will change constants or update targets, remove branches, or reorder sequential components, while preserving parsing and field domains. We will retain both labels, deduplicate cases, and record mutation provenance. Oracle errors and timeouts will be reported separately.
+
+\paragraph{Paired inputs.}
+Each prompt supplies $P'$, $q$, and $a$. The untyped condition includes common field definitions and NetKAT operator semantics. The typed condition adds seed schemas and policy contracts, kept unchanged after mutation. Executable bodies, field names, queries, and expected answers are identical. Mutants remain eligible even if they violate their annotations. No condition receives the original policy, the mutation location, the mutant's oracle result $q(P')$, or type-checker diagnostics. A natural-language rendering of the same contracts will serve as a secondary control to distinguish added specification content from its formal representation.

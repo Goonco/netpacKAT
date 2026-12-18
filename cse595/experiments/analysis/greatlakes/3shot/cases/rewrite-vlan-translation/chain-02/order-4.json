@@ -1,0 +1,175 @@
+{
+  "id": "rewrite-vlan-translation/chain-02/order-4",
+  "seed": "rewrite-vlan-translation",
+  "chain": 2,
+  "order": 4,
+  "parent_id": "rewrite-vlan-translation/chain-02/order-3",
+  "mutations": [
+    {
+      "kind": "RemoveGuard",
+      "let_index": 4,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Decimal": "26"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 3,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Decimal": "78"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "Translate the VLAN ID on Ethernet frames with TPID 0x8100. Map VLAN 10\nto 110, VLAN 20 to 120 and VLAN 30 to 130. Preserve priority, DEI and all\nother fields. Drop frames with another TPID or an unmapped VLAN ID.",
+  "correct": {
+    "netkat": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let north = (vlan_id_116_128 ~ 0xA ; vlan_id_116_128 := 110) in (let south = (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) in (let lab = (vlan_id_116_128 ~ 30 ; vlan_id_116_128 := 0x82) in (let main = (tpid_96_112 ~ 0x8100 ; (((vlan_id_116_128 ~ 0xA ; vlan_id_116_128 := 110) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120)) + (vlan_id_116_128 ~ 30 ; vlan_id_116_128 := 0x82))) in main)))))))",
+    "netpackat": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet north : TaggedEthernet = vlan_id ~ 10 ; vlan_id := 110 in\nlet south : TaggedEthernet = vlan_id ~ 20 ; vlan_id := 120 in\nlet lab : TaggedEthernet = vlan_id ~ 30 ; vlan_id := 130 in\nlet main : TaggedEthernet = tagged ; (north + south + lab) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let north = (vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) in (let south = (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) in (let lab = vlan_id_116_128 := 0x82 in (let main = (((vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120)) + vlan_id_116_128 := 0x82) in main)))))))",
+    "netpackat": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet north : TaggedEthernet = vlan_id ~ 26 ; vlan_id := 78 in\nlet south : TaggedEthernet = vlan_id ~ 20 ; vlan_id := 120 in\nlet lab : TaggedEthernet = vlan_id := 130 in\nlet main : TaggedEthernet = north + south + lab in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-vlan-translation/chain-02/order-4",
+      "language": "netkat",
+      "input_sha256": "12bc02091f6a07e5979f54e3bb5dbf436f27e5b32a9a7d1136d51fb28ea5bdd9",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let north = (vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) in (let south = (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) in (let lab = vlan_id_116_128 := 0x82 in (let main = (((vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120)) + vlan_id_116_128 := 0x82) in main)))))))",
+      "patch": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let north = (vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) in (let south = (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) in (let lab = vlan_id_116_128 := 0x82 in (let main = (((vlan_id_116_128 ~ 26 ; vlan_id_116_128 := 78) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120)) + vlan_id_116_128 := 0x82) in main)))))))",
+      "input_tokens": 1099,
+      "output_tokens": 254,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "rewrite-vlan-translation/chain-02/order-4",
+      "language": "netpackat",
+      "input_sha256": "b8e28efb88fb0533d92f1685869a929793e8007707ee1246b583237b59862420",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet north : TaggedEthernet = (tpid ~ 0x8100 ; vlan_id ~ 26 ; vlan_id := 78) + (tpid ~ 0x8100 ; vlan_id ~ 20 ; vlan_id := 120) + (tpid ~ 0x8100 ; vlan_id ~ 20 ; vlan_id := 130) in\nmain",
+      "patch": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet north : TaggedEthernet = (tpid ~ 0x8100 ; vlan_id ~ 26 ; vlan_id := 78) + (tpid ~ 0x8100 ; vlan_id ~ 20 ; vlan_id := 120) + (tpid ~ 0x8100 ; vlan_id ~ 20 ; vlan_id := 130) in\nmain",
+      "input_tokens": 862,
+      "output_tokens": 171,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "Unbound policy 'main'",
+        "status": "type_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-vlan-translation/chain-02/order-4",
+      "language": "netkat",
+      "input_sha256": "12bc02091f6a07e5979f54e3bb5dbf436f27e5b32a9a7d1136d51fb28ea5bdd9",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let tpid_96_112 = &x[96..112] in\n(let tagged = tpid_96_112 ~ 0x8100 in\n(let vlan_id_116_128 = &x[116..128] in\n(let main = ((vlan_id_116_128 ~ 10 ; vlan_id_116_128 := 110) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) + (vlan_id_116_128 ~ 30 ; vlan_id_116_128 := 130)) in main))))",
+      "patch": "(let tpid_96_112 = &x[96..112] in\n(let tagged = tpid_96_112 ~ 0x8100 in\n(let vlan_id_116_128 = &x[116..128] in\n(let main = ((vlan_id_116_128 ~ 10 ; vlan_id_116_128 := 110) + (vlan_id_116_128 ~ 20 ; vlan_id_116_128 := 120) + (vlan_id_116_128 ~ 30 ; vlan_id_116_128 := 130)) in main))))",
+      "input_tokens": 1099,
+      "output_tokens": 175,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "rewrite-vlan-translation/chain-02/order-4",
+      "language": "netpackat",
+      "input_sha256": "b8e28efb88fb0533d92f1685869a929793e8007707ee1246b583237b59862420",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet mapped : TaggedEthernet = \n  (vlan_id ~ 10 ; vlan_id := 110) +\n  (vlan_id ~ 20 ; vlan_id := 120) +\n  (vlan_id ~ 30 ; vlan_id := 130)\nin\nlet main : TaggedEthernet = tagged ; mapped in\nmain",
+      "patch": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet mapped : TaggedEthernet = \n  (vlan_id ~ 10 ; vlan_id := 110) +\n  (vlan_id ~ 20 ; vlan_id := 120) +\n  (vlan_id ~ 30 ; vlan_id := 130)\nin\nlet main : TaggedEthernet = tagged ; mapped in\nmain",
+      "input_tokens": 862,
+      "output_tokens": 155,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

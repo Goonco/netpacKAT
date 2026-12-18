@@ -1,0 +1,189 @@
+{
+  "id": "route-vlan-uplinks/chain-04/order-4",
+  "seed": "route-vlan-uplinks",
+  "chain": 4,
+  "order": 4,
+  "parent_id": "route-vlan-uplinks/chain-04/order-3",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "5"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 3,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "12"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        },
+        "Inner"
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "0"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "1224"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": []
+    }
+  ],
+  "specification": "Switch metadata precedes a tagged Ethernet frame. Require TPID 0x8100.\nSend VLANs 100 and 101 to uplink 7 and VLAN 200 to uplink 8. Drop a frame\nif it arrived on its designated uplink. Drop all other VLANs and frames\nwith a different TPID. Change only the egress port.",
+  "correct": {
+    "netkat": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let staff = (vlan_id_116_128 ~ 100 + vlan_id_116_128 ~ 101) in (let guest = vlan_id_116_128 ~ 0xC8 in (let ingress_0_8 = &x[0..8] in (let egress_8_16 = &x[8..16] in (let vlan_id_132_144 = &x[132..144] in (let staff_path = (((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 7) in (let guest_path = ((vlan_id_132_144 ~ 0xC8 ; !ingress_0_8 ~ 0x8) ; egress_8_16 := 0x8) in (let tpid_112_128 = &x[112..128] in (let main = (tpid_112_128 ~ 0x8100 ; ((((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 7) + ((vlan_id_132_144 ~ 0xC8 ; !ingress_0_8 ~ 0x8) ; egress_8_16 := 0x8))) in main))))))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 200 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 7 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 8 ; egress := 8 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let staff = (vlan_id_116_128 ~ 100 + vlan_id_116_128 ~ 101) in (let guest = vlan_id_116_128 ~ 1224 in (let ingress_0_8 = &x[0..8] in (let egress_8_16 = &x[8..16] in (let vlan_id_132_144 = &x[132..144] in (let staff_path = (((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) in (let guest_path = ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0) in (let tpid_112_128 = &x[112..128] in (let main = (tpid_112_128 ~ 0x8100 ; ((((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) + ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0))) in main))))))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 1224 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 5 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 12 ; egress := 0 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-vlan-uplinks/chain-04/order-4",
+      "language": "netkat",
+      "input_sha256": "77cb0821acc29d20e0d4917f925da07d718cc8749c28b6673d93c01838b87b0b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let staff = (vlan_id_116_128 ~ 100 + vlan_id_116_128 ~ 101) in (let guest = vlan_id_116_128 ~ 1224 in (let ingress_0_8 = &x[0..8] in (let egress_8_16 = &x[8..16] in (let vlan_id_132_144 = &x[132..144] in (let staff_path = (((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) in (let guest_path = ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0) in (let tpid_112_128 = &x[112..128] in (let main = (tpid_112_128 ~ 0x8100 ; ((((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) + ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0))) in main))))))))))))",
+      "patch": "(let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let staff = (vlan_id_116_128 ~ 100 + vlan_id_116_128 ~ 101) in (let guest = vlan_id_116_128 ~ 1224 in (let ingress_0_8 = &x[0..8] in (let egress_8_16 = &x[8..16] in (let vlan_id_132_144 = &x[132..144] in (let staff_path = (((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) in (let guest_path = ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0) in (let tpid_112_128 = &x[112..128] in (let main = (tpid_112_128 ~ 0x8100 ; ((((vlan_id_132_144 ~ 100 + vlan_id_132_144 ~ 101) ; !ingress_0_8 ~ 7) ; egress_8_16 := 5) + ((vlan_id_132_144 ~ 1224 ; !ingress_0_8 ~ 0xC) ; egress_8_16 := 0))) in main))))))))))))",
+      "input_tokens": 1308,
+      "output_tokens": 454,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-vlan-uplinks/chain-04/order-4",
+      "language": "netpackat",
+      "input_sha256": "127a14c3f6308d3c480b483c39592e4c6087af1dd329819f32c63d7a55eb7575",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 1224 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 5 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 12 ; egress := 0 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 1224 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 5 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 12 ; egress := 0 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path) in\nmain",
+      "input_tokens": 949,
+      "output_tokens": 233,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-vlan-uplinks/chain-04/order-4",
+      "language": "netkat",
+      "input_sha256": "77cb0821acc29d20e0d4917f925da07d718cc8749c28b6673d93c01838b87b0b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let tpid_96_112 = &x[96..112] in\n(let tagged = tpid_96_112 ~ 0x8100 in\n(let vlan_id_116_128 = &x[116..128] in\n(let main = ((vlan_id_116_128 ~ 100 ; egress_8_16 := 7) + (vlan_id_116_128 ~ 101 ; egress_8_16 := 7) + (vlan_id_116_128 ~ 200 ; egress_8_16 := 8)) in main))))",
+      "patch": "(let tpid_96_112 = &x[96..112] in\n(let tagged = tpid_96_112 ~ 0x8100 in\n(let vlan_id_116_128 = &x[116..128] in\n(let main = ((vlan_id_116_128 ~ 100 ; egress_8_16 := 7) + (vlan_id_116_128 ~ 101 ; egress_8_16 := 7) + (vlan_id_116_128 ~ 200 ; egress_8_16 := 8)) in main))))",
+      "input_tokens": 1308,
+      "output_tokens": 163,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "Unknown alias 'egress_8_16' in assignment",
+        "status": "desugar_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-vlan-uplinks/chain-04/order-4",
+      "language": "netpackat",
+      "input_sha256": "127a14c3f6308d3c480b483c39592e4c6087af1dd329819f32c63d7a55eb7575",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 200 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 7 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 8 ; egress := 8 in\nlet drop : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; 0 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path + drop) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet staff : TaggedEthernet = vlan_id ~ 100 + vlan_id ~ 101 in\nlet guest : TaggedEthernet = vlan_id ~ 200 in\nlet staff_path : Switch<TaggedEthernet> = staff as Switch<TaggedEthernet> ; !ingress ~ 7 ; egress := 7 in\nlet guest_path : Switch<TaggedEthernet> = guest as Switch<TaggedEthernet> ; !ingress ~ 8 ; egress := 8 in\nlet drop : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; 0 in\nlet main : Switch<TaggedEthernet> = tagged as Switch<TaggedEthernet> ; (staff_path + guest_path + drop) in\nmain",
+      "input_tokens": 949,
+      "output_tokens": 254,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

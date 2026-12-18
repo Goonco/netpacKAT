@@ -1,0 +1,48 @@
+\subsection{Concrete Syntax}
+\label{sec:np-concrete}
+
+Declaring the filter on \verb|Ethernet<IPv4>| requires an untagged
+Ethernet header even though the filter reads only the IPv4 destination.
+The checker would reject a call from the tagged layout. We declare
+\texttt{to\_server} on \texttt{IPv4} alone so that each caller can
+supply its own frame layout.
+
+Each \texttt{packet} declaration lists fields in wire order. We group
+the two MAC addresses into \texttt{macs} and the IPv4 fields before
+the source address into \texttt{before\_src}. The filter never reads
+these fields, but their widths determine the offsets of later fields.
+\texttt{TaggedEthernet} adds the tag protocol identifier and tag
+control information.
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+packet Ethernet {
+  macs: bits[96]  eth_type: bits[16]
+} in
+packet TaggedEthernet {
+  macs: bits[96]  tpid: bits[16]  tci: bits[16]  eth_type: bits[16]
+} in
+packet IPv4 {
+  before_src: bits[96]  ip_src: ip4_addr  ip_dst: ip4_addr
+} in
+
+let to_server : IPv4 = ip_dst ~ 10.0.0.1 in
+let untagged : Ethernet<IPv4> =
+  eth_type ~ 0x0800; (to_server as Ethernet<IPv4>)
+in
+let tagged : TaggedEthernet<IPv4> =
+  tpid ~ 0x8100; eth_type ~ 0x0800;
+  (to_server as TaggedEthernet<IPv4>)
+in
+tagged
+\end{Verbatim}
+
+In \verb|Ethernet<IPv4>|, the IPv4 header immediately follows the
+Ethernet header. Each \texttt{let} binding names a policy and declares
+its input layout. Within the body, \verb|~| tests a field and \verb|:=|
+updates it. Both callers use \texttt{as} to specify the layout in which
+they reuse the filter. The final identifier selects the tagged policy.
+Replacing it with \texttt{untagged} selects the other policy.
+
+The layout tells the transpiler where to read the EtherType. Without
+the EtherType test, the policy would still type check and could read
+the destination bits on non-IPv4 frames.

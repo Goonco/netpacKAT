@@ -1,0 +1,29 @@
+\subsection{Typed NetKAT}
+\subsubsection{Distinguishing protocol-specific queries}
+Table~\ref{tab:filters} gives the expected results of applying the two filters independently. The first two inputs contain the same address in different headers. The third shows why the ARP branch also tests the operation code.
+\begin{table}[ht]
+	\caption{Expected filter results for frames mentioning \texttt{10.0.0.1}.}
+	\label{tab:filters}
+	\centering
+	\begin{tabular}{lll}
+		\toprule
+		Input                                   & \texttt{to\_host} & \texttt{asks\_for\_host} \\
+		\midrule
+		IPv4 destination \texttt{10.0.0.1}      & Accept            & Drop                     \\
+		ARP request targeting \texttt{10.0.0.1} & Drop              & Accept                   \\
+		ARP reply targeting \texttt{10.0.0.1}   & Drop              & Drop                     \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsubsection{Checking the generated NetKAT}
+We compiled \texttt{host.tnk} with \texttt{--slices} and inspected the offsets in the output. In this simplified schema, the 16-bit EtherType places the payload at bit 16. The IPv4 branch skips the 32-bit source address and tests $x[48:80]$. The ARP branch tests the operation code at $x[16:32]$ and the target address at $x[32:64]$. Thus the same address literal produces tests at different offsets in the two branches.
+
+The OCaml test suite also checks whether a single policy binding works at two offsets. A packet \texttt{Pair} contains two copies of a packet with a two-bit field. Applying the same update through each focus writes bits 0 and 1 in the first copy and bits 2 and 3 in the second. The suite passed, including exact comparisons of the generated code for both examples. These tests check the translation. The outcomes in Table~\ref{tab:filters} remain predictions from the policy semantics.
+
+\subsubsection{Limits of static checking}
+We compiled two variants of \texttt{host.tnk} with the OCaml compiler to test whether Approach~1 prevents a policy from reading an IPv4 field from an ARP packet. In the first variant, we replaced \texttt{target\_ip} in the ARP branch with \texttt{src\_ip}, the IPv4 source address. The compiler rejected the access because the ARP schema declares no such field.
+
+In the second variant, we changed only the EtherType test in \texttt{to\_host} from \texttt{0x0800} (IPv4) to \texttt{0x0806} (ARP). The compiler accepted the policy even though it now selects ARP frames and casts their payloads to IPv4 before reading \texttt{dst\_ip}. Since \texttt{data} has type \texttt{any}, the checker accepts the cast without verifying that the EtherType test supports it.
+
+Approach~1 therefore provides a weaker guarantee than we intended. The compiler checks that each field exists in the schema the programmer selects. The programmer remains responsible for determining the actual packet type, and a single incorrect constant can lead to an invalid cast. Section~\ref{sec:future-work} describes how refinement types could require evidence from a protocol test before permitting the cast.

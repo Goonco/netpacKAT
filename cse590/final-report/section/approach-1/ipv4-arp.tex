@@ -1,0 +1,43 @@
+\subsection{Motivating Example: Tracking IPv4 and ARP Traffic}
+We model an Ethernet frame as a shared outer record. Its \texttt{ethtype} field distinguishes IPv4 (\texttt{0x0800}) from ARP (\texttt{0x0806})~\citep{ianaether}. The payload field \texttt{data} has type \texttt{any} so the same Ethernet policy can process both kinds of traffic.
+
+The following declarations show only the fields needed for the queries. We restrict ARP to address resolution for IPv4 over Ethernet, so the target protocol address has type \texttt{ip4\_addr}.
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			packet Ethernet { ethtype: bits[16]  data: any }
+			packet IPv4     { src_ip: ip4_addr   dst_ip: ip4_addr }
+			packet ARP      { op: bits[16]       target_ip: ip4_addr }
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+
+We can now define two filters on the same stream of Ethernet frames. The first selects IPv4 traffic destined for the host. The second selects ARP requests for its address, using operation code 1 for a request~\citep{plummer1982arp}.
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.95\linewidth}
+		\begin{Verbatim}[
+				frame=single,
+				framesep=4pt,
+				framerule=0.5pt,
+				fontsize=\small,
+				gobble=3
+			]
+			let to_host: Ethernet =
+			  ethtype = 0x0800; data as IPv4 { dst_ip = 10.0.0.1 } in
+			let asks_for_host: Ethernet =
+			  ethtype = 0x0806; data as ARP { op = 1; target_ip = 10.0.0.1 } in
+			to_host + asks_for_host
+		\end{Verbatim}
+	\end{minipage}
+\end{figure}
+The union selects either kind of traffic. Each branch returns the whole frame, so a subsequent policy can still test the EtherType or forward the frame. To track IPv4 reachability alone, we use \texttt{to\_host} without the ARP branch.
+
+A conventional IPv4 firewall is another example of the same syntax. Inside the IPv4 focus, a policy can test \verb|src_ip ~ 10.0.0.0/24| to restrict the source subnet. Standard NetKAT already supports such filtering.

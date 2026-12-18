@@ -1,0 +1,32 @@
+\section{Introduction}
+
+NetKAT provides an algebraic language for specifying and reasoning about network policies~\citep{anderson2014netkat}. Its compositional structure allows programmers to construct complex forwarding policies from simple operations such as field tests and assignments. In the standard NetKAT model, every packet is a record over the same finite set of fields.
+
+Network packets, however, have a hierarchical structure. An Ethernet frame may carry an IPv4 packet or an ARP message, and additional headers such as VLAN tags may appear between protocol layers. The headers that make up a packet determine both which fields are meaningful and where those fields occur in its bit representation.
+
+Consider a network operator who wants to identify IPv4 traffic destined for \texttt{10.0.0.1}. An ARP request may contain the same address as its target protocol address~\citep{plummer1982arp}. A policy must distinguish these two uses of the address. Furthermore, even among Ethernet frames carrying IPv4, the position of the destination address depends on whether the frame contains a VLAN tag. A filter written using fixed bit offsets for an untagged frame may accidentally inspect the source address when applied to a tagged frame.
+
+Standard NetKAT can express policies for each of these cases. However, its packet model leaves the relationship between fields and packet structure implicit. Programmers must maintain this relationship when defining, composing, and reusing policies. Errors in these assumptions can produce syntactically valid policies that inspect or modify unintended fields.
+
+This observation motivates the following research question. \emph{How can we extend NetKAT with a type system that makes packet structure explicit and supports the safe composition and reuse of policies across different packet layouts?}
+
+We explore two approaches to this question.
+
+\begin{itemize}
+	\item \textbf{Typed NetKAT} represents packets as named records
+	      and introduces a \emph{focus} operation that allows a policy to
+	      operate on a nested packet within its own field context.
+	      We develop typing rules and packet-history semantics for this
+	      operation, define a translation to untyped NetKAT, and prove
+	      that the translation preserves packet histories under explicit
+	      layout assumptions.
+
+	\item \textbf{NetPacKAT} represents packet layouts through nested
+	      packet types and intersection types. A policy declares the headers
+	      it requires, and the type checker verifies that these requirements
+	      are compatible with the enclosing layout. We develop a type system
+	      for policy composition and reinterpretation and a transpilation
+	      procedure that resolves field locations for each use of a policy.
+\end{itemize}
+
+Both approaches use packet declarations to determine which fields a policy may access and how those fields map to the underlying bits. The programmer remains responsible for supplying the protocol tests that establish whether an incoming packet conforms to the assumed layout.

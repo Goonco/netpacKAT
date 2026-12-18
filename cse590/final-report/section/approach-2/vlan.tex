@@ -1,0 +1,49 @@
+\subsection{Motivating Example (VLAN)}
+\label{sec:np-vlan}
+
+On an untagged Ethernet link, an operator uses this
+KATch\textsuperscript{2} policy to accept IPv4 packets destined for
+\texttt{10.0.0.1}. It checks the EtherType before testing the destination
+address. The binding \verb|&x[a..b]| names the half-open range $[a,b)$,
+counting from the first bit of the destination MAC address.
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+let eth_type  = &x[96..112] in
+let ip_dst    = &x[240..272] in
+let to_server = ip_dst ~ 10.0.0.1 in
+eth_type ~ 0x0800; to_server
+\end{Verbatim}
+
+On a second link, each frame carries one IEEE 802.1Q VLAN tag.
+The operator checks the tag protocol identifier and moves the EtherType
+test to the inner EtherType, but reuses the original destination binding.
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+let tpid      = &x[96..112] in
+let eth_type  = &x[128..144] in
+let ip_dst    = &x[240..272] in
+let to_server = ip_dst ~ 10.0.0.1 in
+tpid ~ 0x8100; eth_type ~ 0x0800; to_server
+\end{Verbatim}
+
+\begin{table}[htbp]
+\caption{IPv4 address ranges measured from the start of each frame.
+The filter reads the range in bold on both links.}
+\label{tab:np-offsets}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Frame & IPv4 start & Source address & Destination address \\
+\midrule
+Untagged & 112 & $[208,240)$ & $\mathbf{[240,272)}$ \\
+One VLAN tag & 144 & $\mathbf{[240,272)}$ & $[272,304)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both programs compile, yet the second filter drops a tagged packet
+from \texttt{10.0.0.2} to \texttt{10.0.0.1} and accepts the reply.
+The 32-bit VLAN tag shifts the source address into the range that held
+the destination on the untagged link (Table~\ref{tab:np-offsets}).
+The two addresses have the same type and width, so a checker needs
+the surrounding header layout to tell them apart.

@@ -1,0 +1,409 @@
+{
+  "id": "route-host-table/chain-03/order-2",
+  "seed": "route-host-table",
+  "chain": 3,
+  "order": 2,
+  "parent_id": "route-host-table/chain-03/order-1",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "20"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Ipv4": "2.8.0.30"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    }
+  ],
+  "specification": "An IPv4 packet is preceded by switch metadata. Set the egress port to 2\nfor destination 10.8.0.10, to 4 for 10.8.0.20 and to 6 for 10.8.0.30.\nDrop packets for unknown destinations. Preserve the ingress port and all IP fields.",
+  "correct": {
+    "netkat": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let main = (((ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) + (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4)) + (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6)) in main))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20) in (let storage = (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6) in (let main = (((ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) + (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20)) + (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6)) in main))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 20 in\nlet storage : Switch<IPv4> = ip_dst ~ 2.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "6e0d0ccb521612fb4c6aa4547d9a28dfe5488e159643d77e9be7a7158d4dacea",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20) in (let storage = (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6) in (let main = (((ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) + (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20)) + (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6)) in main))))))",
+      "patch": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20) in (let storage = (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6) in (let main = (((ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) + (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20)) + (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6)) in main))))))",
+      "input_tokens": 1121,
+      "output_tokens": 273,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "e859f4b17162685fb5ebd16d560ebc987c160f589ac3082a0b8f626a81d5e5e7",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 20 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 20 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain",
+      "input_tokens": 895,
+      "output_tokens": 186,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "f78c67cd9e91a0f34d5267eb395ae0d215d90e38c509eb007413682cb8a8c9fa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet egress_8_16 = &x[8..16]\nlet ip_dst_144_176 = &x[144..176]\n\nlet web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2)\nlet mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20)\nlet storage = (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6)\n\nlet main = (((web + mail) + storage) in main))\n```",
+      "patch": "let egress_8_16 = &x[8..16]\nlet ip_dst_144_176 = &x[144..176]\n\nlet web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2)\nlet mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 20)\nlet storage = (ip_dst_144_176 ~ 2.8.0.30 ; egress_8_16 := 6)\n\nlet main = (((web + mail) + storage) in main))",
+      "input_tokens": 523,
+      "output_tokens": 172,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "68ae9f6fb2ffd7ab348ec65f18e7a71b4fc39436a4c3e093794ca1641677a36e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 20 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\n\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 20 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\n\nmain",
+      "input_tokens": 443,
+      "output_tokens": 193,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "f78c67cd9e91a0f34d5267eb395ae0d215d90e38c509eb007413682cb8a8c9fa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let unknown = !(ip_dst_144_176 ~ 10.8.0.10 + ip_dst_144_176 ~ 10.8.0.20 + ip_dst_144_176 ~ 10.8.0.30) ; 0) in (let main = (web + mail + storage + unknown) in main)))))))",
+      "patch": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let unknown = !(ip_dst_144_176 ~ 10.8.0.10 + ip_dst_144_176 ~ 10.8.0.20 + ip_dst_144_176 ~ 10.8.0.30) ; 0) in (let main = (web + mail + storage + unknown) in main)))))))",
+      "input_tokens": 523,
+      "output_tokens": 254,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:368: Expected 'in' after definition, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "68ae9f6fb2ffd7ab348ec65f18e7a71b4fc39436a4c3e093794ca1641677a36e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet unknown : Switch<IPv4> = !(ip_dst ~ 10.8.0.10) & !(ip_dst ~ 10.8.0.20) & !(ip_dst ~ 10.8.0.30) ; 0 in\nlet main : Switch<IPv4> = web + mail + storage + unknown in\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet unknown : Switch<IPv4> = !(ip_dst ~ 10.8.0.10) & !(ip_dst ~ 10.8.0.20) & !(ip_dst ~ 10.8.0.30) ; 0 in\nlet main : Switch<IPv4> = web + mail + storage + unknown in\nmain",
+      "input_tokens": 443,
+      "output_tokens": 255,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "16:52: Expected 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "6e0d0ccb521612fb4c6aa4547d9a28dfe5488e159643d77e9be7a7158d4dacea",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let egress_8_16 = &x[8..16] in\n(let ip_dst_144_176 = &x[144..176] in\n(let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in\n(let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in\n(let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in\n(let main = (web + mail + storage) in main))))))",
+      "patch": "(let egress_8_16 = &x[8..16] in\n(let ip_dst_144_176 = &x[144..176] in\n(let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in\n(let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in\n(let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in\n(let main = (web + mail + storage) in main))))))",
+      "input_tokens": 1121,
+      "output_tokens": 176,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "e859f4b17162685fb5ebd16d560ebc987c160f589ac3082a0b8f626a81d5e5e7",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain",
+      "input_tokens": 895,
+      "output_tokens": 185,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "6e0d0ccb521612fb4c6aa4547d9a28dfe5488e159643d77e9be7a7158d4dacea",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let main = (((web + mail) + storage) + (ip_dst_144_176 ~ _ ; 0)) in main))))))",
+      "patch": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let main = (((web + mail) + storage) + (ip_dst_144_176 ~ _ ; 0)) in main))))))",
+      "input_tokens": 1121,
+      "output_tokens": 195,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:320: Unexpected character: _",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "e859f4b17162685fb5ebd16d560ebc987c160f589ac3082a0b8f626a81d5e5e7",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet default : Switch<IPv4> = 0 in\nlet main : Switch<IPv4> = web + mail + storage + default in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet default : Switch<IPv4> = 0 in\nlet main : Switch<IPv4> = web + mail + storage + default in\nmain",
+      "input_tokens": 895,
+      "output_tokens": 200,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netkat",
+      "input_sha256": "f78c67cd9e91a0f34d5267eb395ae0d215d90e38c509eb007413682cb8a8c9fa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let main = (((web + mail) + storage) + (ip_dst_144_176 ~ _ ; 0)) in main)))))))",
+      "patch": "(let egress_8_16 = &x[8..16] in (let ip_dst_144_176 = &x[144..176] in (let web = (ip_dst_144_176 ~ 10.8.0.10 ; egress_8_16 := 2) in (let mail = (ip_dst_144_176 ~ 10.8.0.20 ; egress_8_16 := 4) in (let storage = (ip_dst_144_176 ~ 10.8.0.30 ; egress_8_16 := 6) in (let main = (((web + mail) + storage) + (ip_dst_144_176 ~ _ ; 0)) in main)))))))",
+      "input_tokens": 523,
+      "output_tokens": 195,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:320: Unexpected character: _",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "route-host-table/chain-03/order-2",
+      "language": "netpackat",
+      "input_sha256": "68ae9f6fb2ffd7ab348ec65f18e7a71b4fc39436a4c3e093794ca1641677a36e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain\n```",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet web : Switch<IPv4> = ip_dst ~ 10.8.0.10 ; egress := 2 in\nlet mail : Switch<IPv4> = ip_dst ~ 10.8.0.20 ; egress := 4 in\nlet storage : Switch<IPv4> = ip_dst ~ 10.8.0.30 ; egress := 6 in\nlet main : Switch<IPv4> = web + mail + storage in\nmain",
+      "input_tokens": 443,
+      "output_tokens": 192,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

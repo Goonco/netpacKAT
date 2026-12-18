@@ -1,0 +1,17 @@
+packet Ethernet {
+  mac_dst: bits[48]
+  mac_src: bits[48]
+  eth_type: bits[16]
+} in
+packet LLDP {
+  first_tlv_type: bits[7]
+  first_tlv_length: bits[9]
+} in
+packet SlowProtocol {
+  subtype: bits[8]
+  version: bits[8]
+} in
+let discovery : Ethernet<LLDP> = mac_dst ~ 0x0180C200000E ; eth_type ~ 0x88CC ; first_tlv_type ~ 1 in
+let aggregation : Ethernet<SlowProtocol> = mac_dst ~ 0x0180C2000202 ; eth_type ~ 0x880B ; subtype ~ 1 ; version ~ 1 in
+let main : Ethernet<LLDP> & Ethernet<SlowProtocol> = discovery + aggregation in
+main

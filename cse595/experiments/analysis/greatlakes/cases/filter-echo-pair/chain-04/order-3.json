@@ -1,0 +1,414 @@
+{
+  "id": "filter-echo-pair/chain-04/order-3",
+  "seed": "filter-echo-pair",
+  "chain": 4,
+  "order": 3,
+  "parent_id": "filter-echo-pair/chain-04/order-2",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "8"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 2,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Decimal": "4"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "For unfragmented IP packets, require IPv4 version/IHL 0x45 and ICMP protocol 1.\nPass echo requests (type 8, code 0) from 192.0.2.10 to 192.0.2.80 and echo replies\n(type 0, code 0) in the reverse direction. Preserve matching packets and drop\neverything else, including requests and replies sent in the wrong direction.",
+  "correct": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in (let ip_src_96_128 = &x[96..128] in (let ip_dst_128_160 = &x[128..160] in (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in (let inbound = (ip_src_96_128 ~ 192.0.2.80 ; ip_dst_128_160 ~ 192.0.2.10) in (let icmp_type_0_8 = &x[0..8] in (let icmp_code_8_16 = &x[8..16] in (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in (let reply = (icmp_type_0_8 ~ 0 ; icmp_code_8_16 ~ 0) in (let icmp_type_160_168 = &x[160..168] in (let icmp_code_168_176 = &x[168..176] in (let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; (((ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 0)) + ((ip_src_96_128 ~ 192.0.2.80 ; ip_dst_128_160 ~ 192.0.2.10) ; (icmp_type_160_168 ~ 0 ; icmp_code_168_176 ~ 0)))) in main))))))))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_src ~ 192.0.2.80 ; ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in (let ip_src_96_128 = &x[96..128] in (let ip_dst_128_160 = &x[128..160] in (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in (let inbound = ip_dst_128_160 ~ 192.0.2.10 in (let icmp_type_0_8 = &x[0..8] in (let icmp_code_8_16 = &x[8..16] in (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in (let reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4) in (let icmp_type_160_168 = &x[160..168] in (let icmp_code_168_176 = &x[168..176] in (let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; (((ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 0)) + (ip_dst_128_160 ~ 192.0.2.10 ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 4)))) in main))))))))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 8 ; icmp_code ~ 4 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "d06a9bb6cb281604375a68f5072db80931fea7256ceb0eab06b086600c0ad0ed",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in (let ip_src_96_128 = &x[96..128] in (let ip_dst_128_160 = &x[128..160] in (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in (let inbound = ip_dst_128_160 ~ 192.0.2.10 in (let icmp_type_0_8 = &x[0..8] in (let icmp_code_8_16 = &x[8..16] in (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in (let reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4) in (let icmp_type_160_168 = &x[160..168] in (let icmp_code_168_176 = &x[168..176] in (let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; (((ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 0)) + (ip_dst_128_160 ~ 192.0.2.10 ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 4)))) in main))))))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in (let ip_src_96_128 = &x[96..128] in (let ip_dst_128_160 = &x[128..160] in (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in (let inbound = ip_dst_128_160 ~ 192.0.2.10 in (let icmp_type_0_8 = &x[0..8] in (let icmp_code_8_16 = &x[8..16] in (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in (let reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4) in (let icmp_type_160_168 = &x[160..168] in (let icmp_code_168_176 = &x[168..176] in (let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; (((ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 0)) + (ip_dst_128_160 ~ 192.0.2.10 ; (icmp_type_160_168 ~ 0x8 ; icmp_code_168_176 ~ 4)))) in main))))))))))))))",
+      "input_tokens": 1379,
+      "output_tokens": 512,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "0be9e362e574713a3f00608509fafe290e261c210a716f0bf11add8f755e4eab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 8 ; icmp_code ~ 4 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 8 ; icmp_code ~ 4 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 976,
+      "output_tokens": 247,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "fa4b9302485e72eb43c1d1d836422f8ddcafd3e94ce8dd39dcd15432252bb852",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet version_ihl_0_8 = &x[0..8]\nlet protocol_72_80 = &x[72..80]\nlet is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1)\nlet ip_src_96_128 = &x[96..128]\nlet ip_dst_128_160 = &x[128..160]\nlet outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80)\nlet inbound = ip_dst_128_160 ~ 192.0.2.10\nlet icmp_type_0_8 = &x[0..8]\nlet icmp_code_8_16 = &x[8..16]\nlet request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0)\nlet reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4)\nlet icmp_type_160_168 = &x[160..168]\nlet icmp_code_168_176 = &x[168..176]\n\nmain = (\n    (is_icmp ; outbound) +\n    (is_icmp ; inbound) +\n    (!is_icmp ; main)\n)\n```",
+      "patch": "let version_ihl_0_8 = &x[0..8]\nlet protocol_72_80 = &x[72..80]\nlet is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1)\nlet ip_src_96_128 = &x[96..128]\nlet ip_dst_128_160 = &x[128..160]\nlet outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80)\nlet inbound = ip_dst_128_160 ~ 192.0.2.10\nlet icmp_type_0_8 = &x[0..8]\nlet icmp_code_8_16 = &x[8..16]\nlet request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0)\nlet reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4)\nlet icmp_type_160_168 = &x[160..168]\nlet icmp_code_168_176 = &x[168..176]\n\nmain = (\n    (is_icmp ; outbound) +\n    (is_icmp ; inbound) +\n    (!is_icmp ; main)\n)",
+      "input_tokens": 781,
+      "output_tokens": 352,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "8f682994caee098dc7896570504a0458f1383c137c32011d2932fdd7500ab79e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 8 ; icmp_code ~ 4 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 8 ; icmp_code ~ 4 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 524,
+      "output_tokens": 254,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "fa4b9302485e72eb43c1d1d836422f8ddcafd3e94ce8dd39dcd15432252bb852",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n (let protocol_72_80 = &x[72..80] in\n  (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n   (let ip_src_96_128 = &x[96..128] in\n    (let ip_dst_128_160 = &x[128..160] in\n     (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n      (let inbound = ip_dst_128_160 ~ 192.0.2.10 in\n       (let icmp_type_0_8 = &x[0..8] in\n        (let icmp_code_8_16 = &x[8..16] in\n         (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in\n          (let reply = (icmp_type_0_8 ~ 0x0 ; icmp_code_8_16 ~ 0) in\n           (let main = (is_icmp ; ((outbound ; request) + (inbound ; reply))) in\n            main))))))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n (let protocol_72_80 = &x[72..80] in\n  (let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n   (let ip_src_96_128 = &x[96..128] in\n    (let ip_dst_128_160 = &x[128..160] in\n     (let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n      (let inbound = ip_dst_128_160 ~ 192.0.2.10 in\n       (let icmp_type_0_8 = &x[0..8] in\n        (let icmp_code_8_16 = &x[8..16] in\n         (let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in\n          (let reply = (icmp_type_0_8 ~ 0x0 ; icmp_code_8_16 ~ 0) in\n           (let main = (is_icmp ; ((outbound ; request) + (inbound ; reply))) in\n            main))))))))))))))",
+      "input_tokens": 781,
+      "output_tokens": 342,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "13:29: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "8f682994caee098dc7896570504a0458f1383c137c32011d2932fdd7500ab79e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_src ~ 192.0.2.80 ; ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_src ~ 192.0.2.80 ; ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 524,
+      "output_tokens": 269,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "d06a9bb6cb281604375a68f5072db80931fea7256ceb0eab06b086600c0ad0ed",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n(let inbound = ip_dst_128_160 ~ 192.0.2.10 in\n(let icmp_type_0_8 = &x[0..8] in\n(let icmp_code_8_16 = &x[8..16] in\n(let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in\n(let reply = (icmp_type_0_8 ~ 0x0 ; icmp_code_8_16 ~ 0) in\n(let main = (is_icmp ; ((outbound ; request) + (inbound ; reply))) in main))))))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n(let inbound = ip_dst_128_160 ~ 192.0.2.10 in\n(let icmp_type_0_8 = &x[0..8] in\n(let icmp_code_8_16 = &x[8..16] in\n(let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in\n(let reply = (icmp_type_0_8 ~ 0x0 ; icmp_code_8_16 ~ 0) in\n(let main = (is_icmp ; ((outbound ; request) + (inbound ; reply))) in main))))))))))))))",
+      "input_tokens": 1379,
+      "output_tokens": 319,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "12:87: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "0be9e362e574713a3f00608509fafe290e261c210a716f0bf11add8f755e4eab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_src ~ 192.0.2.80 ; ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_src ~ 192.0.2.80 ; ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 976,
+      "output_tokens": 262,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "d06a9bb6cb281604375a68f5072db80931fea7256ceb0eab06b086600c0ad0ed",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let icmp_type_0_8 = &x[0..8] in\n(let icmp_code_8_16 = &x[8..16] in\n(let request = (icmp_type_0_8 ~ 8 ; icmp_code_8_16 ~ 0) in\n(let reply = (icmp_type_0_8 ~ 0 ; icmp_code_8_16 ~ 0) in\n(let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n(let inbound = (ip_dst_128_160 ~ 192.0.2.10 ; ip_src_96_128 ~ 192.0.2.80) in\n(let main = ((is_icmp ; (outbound + inbound)) in main))))))))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let protocol_72_80 = &x[72..80] in\n(let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let icmp_type_0_8 = &x[0..8] in\n(let icmp_code_8_16 = &x[8..16] in\n(let request = (icmp_type_0_8 ~ 8 ; icmp_code_8_16 ~ 0) in\n(let reply = (icmp_type_0_8 ~ 0 ; icmp_code_8_16 ~ 0) in\n(let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in\n(let inbound = (ip_dst_128_160 ~ 192.0.2.10 ; ip_src_96_128 ~ 192.0.2.80) in\n(let main = ((is_icmp ; (outbound + inbound)) in main))))))))))))))",
+      "input_tokens": 1379,
+      "output_tokens": 332,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "12:47: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "0be9e362e574713a3f00608509fafe290e261c210a716f0bf11add8f755e4eab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 976,
+      "output_tokens": 247,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netkat",
+      "input_sha256": "fa4b9302485e72eb43c1d1d836422f8ddcafd3e94ce8dd39dcd15432252bb852",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let version_ihl_0_8 = &x[0..8] in \n let protocol_72_80 = &x[72..80] in \n let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in \n let ip_src_96_128 = &x[96..128] in \n let ip_dst_128_160 = &x[128..160] in \n let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in \n let inbound = ip_dst_128_160 ~ 192.0.2.10 in \n let icmp_type_0_8 = &x[0..8] in \n let icmp_code_8_16 = &x[8..16] in \n let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in \n let reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4) in \n let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; \n             (((outbound ; (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0)) + \n               (inbound ; (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4)))))) in \n main)\n```",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in \n let protocol_72_80 = &x[72..80] in \n let is_icmp = (version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) in \n let ip_src_96_128 = &x[96..128] in \n let ip_dst_128_160 = &x[128..160] in \n let outbound = (ip_src_96_128 ~ 192.0.2.10 ; ip_dst_128_160 ~ 192.0.2.80) in \n let inbound = ip_dst_128_160 ~ 192.0.2.10 in \n let icmp_type_0_8 = &x[0..8] in \n let icmp_code_8_16 = &x[8..16] in \n let request = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0) in \n let reply = (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4) in \n let main = ((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 1) ; \n             (((outbound ; (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 0)) + \n               (inbound ; (icmp_type_0_8 ~ 0x8 ; icmp_code_8_16 ~ 4)))))) in \n main)",
+      "input_tokens": 781,
+      "output_tokens": 393,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "14:73: Expected 'in' after definition, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "filter-echo-pair/chain-04/order-3",
+      "language": "netpackat",
+      "input_sha256": "8f682994caee098dc7896570504a0458f1383c137c32011d2932fdd7500ab79e",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\nlet is_icmp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 1 in\nlet outbound : IPv4 = ip_src ~ 192.0.2.10 ; ip_dst ~ 192.0.2.80 in\nlet inbound : IPv4 = ip_dst ~ 192.0.2.10 in\nlet request : ICMP = icmp_type ~ 8 ; icmp_code ~ 0 in\nlet reply : ICMP = icmp_type ~ 0 ; icmp_code ~ 0 in\nlet main : IPv4<ICMP> = is_icmp ; (outbound ; request as IPv4<ICMP> + inbound ; reply as IPv4<ICMP>) in\nmain",
+      "input_tokens": 524,
+      "output_tokens": 254,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    }
+  ]
+}

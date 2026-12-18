@@ -1,0 +1,38 @@
+% !TeX root = ../main.tex
+\section{Introduction}
+\label{sec:introduction}
+
+NetKAT is a domain-specific language (DSL) for expressing and reasoning about network policies \citep{anderson2014netkat}. Based on Kleene Algebra with Tests (KAT), NetKAT has a formal semantics that enables automated verification of network properties such as reachability and isolation. Symbolic verifiers such as KATch \citep{moeller2024katch} use this semantics to efficiently check the behavior of network policies.
+
+Formal verification, however, requires programmers to translate their requirements into precise verification queries. This requires familiarity with both the underlying network and the semantics of the policy language. Even when a verifier detects a violation, identifying its cause and repairing the policy remain largely manual tasks. These challenges motivate the use of large language models (LLMs) for automated policy repair directly from natural-language specifications.
+
+Applying LLMs to NetKAT presents its own challenges. As a specialized DSL, NetKAT may appear infrequently in the pretraining data of code language models. Moreover, the NetKAT representation used in KATch\textsuperscript{2} expresses packet fields as ranges of bits. Programmers can assign names to these ranges, but the layout of packet headers and the relationships between protocols remain implicit. For example, the position of an IPv4 destination address depends on the headers that precede it. An LLM attempting to repair a policy must infer how these bit ranges correspond to the protocol fields described in the specification.
+
+We introduce \textbf{NetPacKAT}, an extension of NetKAT that makes these relationships explicit through packet declarations and policy type annotations. Programmers can express policies in terms of packet fields, while the NetPacKAT transpiler computes their corresponding bit offsets from the declared packet layouts.
+
+To investigate whether explicit packet types help LLMs repair network policies, we develop a pipeline that generates paired repair tasks in NetKAT and NetPacKAT. By mutating NetPacKAT policies and translating each mutant into a semantically equivalent NetKAT program, we construct 500 pairs of programs that exhibit the same underlying bugs. For each pair, the model independently repairs both programs given the same natural-language specification. We then use KATch\textsuperscript{2} to verify whether each repair is semantically equivalent to the original reference policy.
+
+\section{Related Work}
+\label{sec:related-work}
+
+\subsection{LLMs for Network Configuration}
+
+Recent work has explored the use of LLMs for both generating and repairing network configurations. NetConfEval \citep{wang2024netconfeval} evaluates how well LLMs translate natural-language network requirements into formal specifications, routing algorithms, and device configurations.
+
+More closely related to our work, \citet{protogeros2026cornetto} introduced Cornetto, a benchmark consisting of 231 network configuration repair problems. Their evaluation of nine LLMs showed that models frequently introduce new violations while correcting existing ones.
+
+Cornetto measures the proportion of specification violations a repair resolves and the regressions it introduces. In our setting, a repair must be semantically equivalent to the reference policy, preserving both forwarding behavior and packet modifications. These differences in evaluation criteria make a direct comparison of repair rates difficult.
+
+\subsection{Type Information and Program Repair}
+
+The benefits of type annotations for code generation vary across programming languages. \citet{cassano2023multiple} found that replacing precise TypeScript annotations with \texttt{any} reduced Codex's performance, while removing type annotations from Python had no statistically significant effect. For tasks involving application-specific data structures, \citet{blinn2024typedholes} found that providing relevant type definitions improved code completion.
+
+Type information can also guide automated program repair. \citet{zhu2023tare} incorporated typing rules into a neural repair model to guide patch generation and reduce compilation failures. We investigate whether an existing LLM can benefit from packet type information expressed directly in the source program. Both representations use the same model checkpoint, and the model receives no type-checker feedback during generation.
+
+\subsection{Sensitivity to Program Representation}
+
+Code language models can produce different results for semantically equivalent programs. ReCode \citep{wang2023recode} examines how changes in documentation, identifier names, syntax, and formatting affect code generation. Among these transformations, syntactic changes had the greatest impact on model performance.
+
+Similar effects have been observed in automated program repair. \citet{rabbi2026hejrobust} introduced HEJ-Robust, a benchmark that applies eight semantics-preserving transformations to buggy Java programs. For several models, simply renaming local variables reduced Pass@10 by more than 50\% relative to the original programs.
+
+Our study examines this sensitivity in the context of network policies. Each pair of NetKAT and NetPacKAT programs shares the same natural-language specification and exhibits the same behavior, while differing in how packet fields and policy composition are expressed.

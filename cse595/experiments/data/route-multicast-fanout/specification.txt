@@ -1,0 +1,5 @@
+Switch metadata precedes an IPv4 packet. Accept multicast traffic only
+from ingress port 1. For destination 239.10.0.1, produce a copy on each
+of ports 2 and 3. For destination 239.10.0.2, produce a copy on each
+of ports 3 and 4. Change only the egress port on each copy. Drop all
+other traffic.

@@ -1,0 +1,152 @@
+{
+  "id": "route-multicast-fanout/chain-05/order-1",
+  "seed": "route-multicast-fanout",
+  "chain": 5,
+  "order": 1,
+  "parent_id": null,
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "0"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 4,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "Switch metadata precedes an IPv4 packet. Accept multicast traffic only\nfrom ingress port 1. For destination 239.10.0.1, produce a copy on each\nof ports 2 and 3. For destination 239.10.0.2, produce a copy on each\nof ports 3 and 4. Change only the egress port on each copy. Drop all\nother traffic.",
+  "correct": {
+    "netkat": "(let ingress_0_8 = &x[0..8] in (let feed = ingress_0_8 ~ 1 in (let ip_dst_128_160 = &x[128..160] in (let video = ip_dst_128_160 ~ 239.10.0.1 in (let audio = ip_dst_128_160 ~ 239.10.0.2 in (let egress_8_16 = &x[8..16] in (let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in (let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 4) in (let ip_dst_144_176 = &x[144..176] in (let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 4)))) in main))))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 4 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs + audio as Switch<IPv4> ; audio_outputs) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let ingress_0_8 = &x[0..8] in (let feed = ingress_0_8 ~ 1 in (let ip_dst_128_160 = &x[128..160] in (let video = ip_dst_128_160 ~ 239.10.0.1 in (let audio = ip_dst_128_160 ~ 239.10.0.2 in (let egress_8_16 = &x[8..16] in (let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in (let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 0) in (let ip_dst_144_176 = &x[144..176] in (let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 0)))) in main))))))))))",
+    "netpackat": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 0 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs + audio as Switch<IPv4> ; audio_outputs) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-multicast-fanout/chain-05/order-1",
+      "language": "netkat",
+      "input_sha256": "cbd7acfc888d9c5b7b57b6b993fce1e960b0a9df76923194b72186c1af36f7aa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ingress_0_8 = &x[0..8] in (let feed = ingress_0_8 ~ 1 in (let ip_dst_128_160 = &x[128..160] in (let video = ip_dst_128_160 ~ 239.10.0.1 in (let audio = ip_dst_128_160 ~ 239.10.0.2 in (let egress_8_16 = &x[8..16] in (let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in (let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 0) in (let ip_dst_144_176 = &x[144..176] in (let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 0)))) in main))))))))))",
+      "patch": "(let ingress_0_8 = &x[0..8] in (let feed = ingress_0_8 ~ 1 in (let ip_dst_128_160 = &x[128..160] in (let video = ip_dst_128_160 ~ 239.10.0.1 in (let audio = ip_dst_128_160 ~ 239.10.0.2 in (let egress_8_16 = &x[8..16] in (let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in (let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 0) in (let ip_dst_144_176 = &x[144..176] in (let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 0)))) in main))))))))))",
+      "input_tokens": 1188,
+      "output_tokens": 325,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "route-multicast-fanout/chain-05/order-1",
+      "language": "netpackat",
+      "input_sha256": "5d179289c36308b733a8d01f2e91443146cf1e0c619de69bd94ae7a10c4d300f",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 0 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs + audio as Switch<IPv4> ; audio_outputs) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 0 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs + audio as Switch<IPv4> ; audio_outputs) in\nmain",
+      "input_tokens": 933,
+      "output_tokens": 208,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-multicast-fanout/chain-05/order-1",
+      "language": "netkat",
+      "input_sha256": "cbd7acfc888d9c5b7b57b6b993fce1e960b0a9df76923194b72186c1af36f7aa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ingress_0_8 = &x[0..8] in\n(let feed = ingress_0_8 ~ 1 in\n(let ip_dst_128_160 = &x[128..160] in\n(let video = ip_dst_128_160 ~ 239.10.0.1 in\n(let audio = ip_dst_128_160 ~ 239.10.0.2 in\n(let egress_8_16 = &x[8..16] in\n(let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in\n(let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 4) in\n(let ip_dst_144_176 = &x[144..176] in\n(let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 4)))) in main))))))))))",
+      "patch": "(let ingress_0_8 = &x[0..8] in\n(let feed = ingress_0_8 ~ 1 in\n(let ip_dst_128_160 = &x[128..160] in\n(let video = ip_dst_128_160 ~ 239.10.0.1 in\n(let audio = ip_dst_128_160 ~ 239.10.0.2 in\n(let egress_8_16 = &x[8..16] in\n(let video_outputs = (egress_8_16 := 2 + egress_8_16 := 3) in\n(let audio_outputs = (egress_8_16 := 3 + egress_8_16 := 4) in\n(let ip_dst_144_176 = &x[144..176] in\n(let main = (ingress_0_8 ~ 1 ; ((ip_dst_144_176 ~ 239.10.0.1 ; (egress_8_16 := 2 + egress_8_16 := 3)) + (ip_dst_144_176 ~ 239.10.0.2 ; (egress_8_16 := 3 + egress_8_16 := 4)))) in main))))))))))",
+      "input_tokens": 1188,
+      "output_tokens": 325,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "route-multicast-fanout/chain-05/order-1",
+      "language": "netpackat",
+      "input_sha256": "5d179289c36308b733a8d01f2e91443146cf1e0c619de69bd94ae7a10c4d300f",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 4 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs) + (audio as Switch<IPv4> ; audio_outputs) in\nmain",
+      "patch": "packet Switch {\n  ingress: bits[8]\n  egress: bits[8]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet feed : Switch = ingress ~ 1 in\nlet video : IPv4 = ip_dst ~ 239.10.0.1 in\nlet audio : IPv4 = ip_dst ~ 239.10.0.2 in\nlet video_outputs : Switch = egress := 2 + egress := 3 in\nlet audio_outputs : Switch = egress := 3 + egress := 4 in\nlet main : Switch<IPv4> = feed ; (video as Switch<IPv4> ; video_outputs) + (audio as Switch<IPv4> ; audio_outputs) in\nmain",
+      "input_tokens": 933,
+      "output_tokens": 210,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    }
+  ]
+}

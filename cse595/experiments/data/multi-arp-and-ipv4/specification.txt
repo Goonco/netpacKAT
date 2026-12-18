@@ -1,0 +1,5 @@
+Pass untagged IPv4 frames (EtherType 0x0800) destined for 192.0.2.25.
+Also pass ARP requests (EtherType 0x0806, opcode 1) for that same target IP.
+Require ARP hardware type 1, protocol type 0x0800 and hardware and protocol
+address lengths of 6 and 4 bytes respectively. Preserve accepted frames
+and drop all others, including ARP replies.

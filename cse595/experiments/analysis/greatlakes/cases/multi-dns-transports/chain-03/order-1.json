@@ -1,0 +1,396 @@
+{
+  "id": "multi-dns-transports/chain-03/order-1",
+  "seed": "multi-dns-transports",
+  "chain": 3,
+  "order": 1,
+  "parent_id": null,
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "16437"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    }
+  ],
+  "specification": "Pass unfragmented IPv4 traffic to resolver 198.51.100.53 only when version/IHL\nis 0x45 and the transport is either UDP (protocol 17) to port 53 or TCP\n(protocol 6) to port 53 or 853. All ports refer to the destination. Drop\nall other packets, including UDP to port 853. Do not change accepted packets.",
+  "correct": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let ip_dst_128_160 = &x[128..160] in (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in (let protocol_72_80 = &x[72..80] in (let udp_dst_176_192 = &x[176..192] in (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in (let tcp_dst_176_192 = &x[176..192] in (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)) in (let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)))) in main)))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let version_ihl_0_8 = &x[0..8] in (let ip_dst_128_160 = &x[128..160] in (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in (let protocol_72_80 = &x[72..80] in (let udp_dst_176_192 = &x[176..192] in (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in (let tcp_dst_176_192 = &x[176..192] in (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)) in (let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)))) in main)))))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 16437 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "14cd8e05e9c804cdb9b729b80ab9d54b54147338ac14c0488230dd6a0bc6af20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in (let ip_dst_128_160 = &x[128..160] in (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in (let protocol_72_80 = &x[72..80] in (let udp_dst_176_192 = &x[176..192] in (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in (let tcp_dst_176_192 = &x[176..192] in (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)) in (let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)))) in main)))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in (let ip_dst_128_160 = &x[128..160] in (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in (let protocol_72_80 = &x[72..80] in (let udp_dst_176_192 = &x[176..192] in (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in (let tcp_dst_176_192 = &x[176..192] in (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)) in (let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)))) in main)))))))))",
+      "input_tokens": 1242,
+      "output_tokens": 373,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "3d2b61274f546c8e06da5531bc61ede0d6f37c38bda170c605e3d3a6b499f7c6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 16437 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 16437 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "input_tokens": 986,
+      "output_tokens": 255,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "1ce76b2c2dbe33b6a5b68984ad2bd80cace78300c71bf77c825dac1d2a7a87bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet version_ihl_0_8 = &x[0..8]\nlet ip_dst_128_160 = &x[128..160]\nlet resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53)\nlet protocol_72_80 = &x[72..80]\nlet udp_dst_176_192 = &x[176..192]\nlet udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53)\nlet tcp_dst_176_192 = &x[176..192]\nlet tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853))\nlet main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853))))\nmain\n```",
+      "patch": "let version_ihl_0_8 = &x[0..8]\nlet ip_dst_128_160 = &x[128..160]\nlet resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53)\nlet protocol_72_80 = &x[72..80]\nlet udp_dst_176_192 = &x[176..192]\nlet udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53)\nlet tcp_dst_176_192 = &x[176..192]\nlet tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853))\nlet main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ; ((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) + (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853))))\nmain",
+      "input_tokens": 644,
+      "output_tokens": 359,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "d3857de92bc43897c00d219d7b2f82e748d281bf08f5c679bdbce58b8e988f2b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackkat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\n\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\n\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\n\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\n\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 16437 + tcp_dst ~ 853) in\n\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\n\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\n\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\n\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\n\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\n\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 16437 + tcp_dst ~ 853) in\n\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\n\nmain",
+      "input_tokens": 534,
+      "output_tokens": 262,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "1ce76b2c2dbe33b6a5b68984ad2bd80cace78300c71bf77c825dac1d2a7a87bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n (let ip_dst_128_160 = &x[128..160] in\n  (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in\n   (let protocol_72_80 = &x[72..80] in\n    (let udp_dst_176_192 = &x[176..192] in\n     (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in\n      (let tcp_dst_176_192 = &x[176..192] in\n       (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)) in\n        (let main = (resolver ; (udp_query + tcp_query)) in\n         main)))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n (let ip_dst_128_160 = &x[128..160] in\n  (let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in\n   (let protocol_72_80 = &x[72..80] in\n    (let udp_dst_176_192 = &x[176..192] in\n     (let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in\n      (let tcp_dst_176_192 = &x[176..192] in\n       (let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)) in\n        (let main = (resolver ; (udp_query + tcp_query)) in\n         main)))))))))",
+      "input_tokens": 644,
+      "output_tokens": 279,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "d3857de92bc43897c00d219d7b2f82e748d281bf08f5c679bdbce58b8e988f2b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "input_tokens": 534,
+      "output_tokens": 259,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "14cd8e05e9c804cdb9b729b80ab9d54b54147338ac14c0488230dd6a0bc6af20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let ip_dst_128_160 = &x[128..160] in\n(let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in\n(let protocol_72_80 = &x[72..80] in\n(let udp_dst_176_192 = &x[176..192] in\n(let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in\n(let tcp_dst_176_192 = &x[176..192] in\n(let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)) in\n(let main = (resolver ; (udp_query + tcp_query)) in main)))))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let ip_dst_128_160 = &x[128..160] in\n(let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in\n(let protocol_72_80 = &x[72..80] in\n(let udp_dst_176_192 = &x[176..192] in\n(let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in\n(let tcp_dst_176_192 = &x[176..192] in\n(let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853)) in\n(let main = (resolver ; (udp_query + tcp_query)) in main)))))))))",
+      "input_tokens": 1242,
+      "output_tokens": 262,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "3d2b61274f546c8e06da5531bc61ede0d6f37c38bda170c605e3d3a6b499f7c6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "input_tokens": 986,
+      "output_tokens": 252,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "14cd8e05e9c804cdb9b729b80ab9d54b54147338ac14c0488230dd6a0bc6af20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let version_ihl_0_8 = &x[0..8] in\n(let ip_dst_128_160 = &x[128..160] in\n(let protocol_72_80 = &x[72..80] in\n(let udp_dst_176_192 = &x[176..192] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ;\n((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) +\n(protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853))))\nin main))))))",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in\n(let ip_dst_128_160 = &x[128..160] in\n(let protocol_72_80 = &x[72..80] in\n(let udp_dst_176_192 = &x[176..192] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let main = ((version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) ;\n((protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) +\n(protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 53 + tcp_dst_176_192 ~ 853))))\nin main))))))",
+      "input_tokens": 1242,
+      "output_tokens": 235,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "3d2b61274f546c8e06da5531bc61ede0d6f37c38bda170c605e3d3a6b499f7c6",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "input_tokens": 986,
+      "output_tokens": 252,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netkat",
+      "input_sha256": "1ce76b2c2dbe33b6a5b68984ad2bd80cace78300c71bf77c825dac1d2a7a87bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let version_ihl_0_8 = &x[0..8] in \n let ip_dst_128_160 = &x[128..160] in \n let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in \n let protocol_72_80 = &x[72..80] in \n let udp_dst_176_192 = &x[176..192] in \n let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in \n let tcp_dst_176_192 = &x[176..192] in \n let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)) in \n let main = ((resolver ; udp_query) + (resolver ; tcp_query)) in \n main)\n```",
+      "patch": "(let version_ihl_0_8 = &x[0..8] in \n let ip_dst_128_160 = &x[128..160] in \n let resolver = (version_ihl_0_8 ~ 0x45 ; ip_dst_128_160 ~ 198.51.100.53) in \n let protocol_72_80 = &x[72..80] in \n let udp_dst_176_192 = &x[176..192] in \n let udp_query = (protocol_72_80 ~ 17 ; udp_dst_176_192 ~ 53) in \n let tcp_dst_176_192 = &x[176..192] in \n let tcp_query = (protocol_72_80 ~ 6 ; (tcp_dst_176_192 ~ 16437 + tcp_dst_176_192 ~ 853)) in \n let main = ((resolver ; udp_query) + (resolver ; tcp_query)) in \n main)",
+      "input_tokens": 644,
+      "output_tokens": 272,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-dns-transports/chain-03/order-1",
+      "language": "netpackat",
+      "input_sha256": "d3857de92bc43897c00d219d7b2f82e748d281bf08f5c679bdbce58b8e988f2b",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket UDP {\n  udp_src: bits[16]\n  udp_dst: bits[16]\n  udp_length: bits[16]\n  udp_checksum: bits[16]\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet resolver : IPv4 = version_ihl ~ 0x45 ; ip_dst ~ 198.51.100.53 in\nlet udp_query : IPv4<UDP> = protocol ~ 17 ; udp_dst ~ 53 in\nlet tcp_query : IPv4<TCP> = protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853) in\nlet main : IPv4<TCP> & IPv4<UDP> = resolver ; (udp_query + tcp_query) in\nmain",
+      "input_tokens": 534,
+      "output_tokens": 259,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

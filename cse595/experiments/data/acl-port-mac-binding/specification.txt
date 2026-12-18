@@ -1,0 +1,4 @@
+Switch metadata precedes each Ethernet frame. Accept only these ingress
+port and source MAC pairs: port 1 with 02:00:00:00:00:11, port 2 with
+02:00:00:00:00:22, and port 3 with 02:00:00:00:00:33. Drop any other
+combination. Leave accepted frames and switch metadata unchanged.

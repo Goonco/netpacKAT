@@ -1,0 +1,5 @@
+On untagged Ethernet, accept only IPv4 frames (EtherType 0x0800) for
+198.51.100.10 or 198.51.100.20. Set the destination MAC to 02:00:00:00:00:EA
+for the first address and 02:00:00:00:00:BE for the second. Set the source
+MAC to 02:00:00:00:00:01 in both cases. Preserve all other fields and drop
+all unmatched frames.

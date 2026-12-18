@@ -1,0 +1,179 @@
+{
+  "id": "acl-admin-ssh/chain-01/order-4",
+  "seed": "acl-admin-ssh",
+  "chain": 1,
+  "order": 4,
+  "parent_id": "acl-admin-ssh/chain-01/order-3",
+  "mutations": [
+    {
+      "kind": "RemoveGuard",
+      "let_index": 0,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Ipv4": "10.56.1.10"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": []
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 3,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "18"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 3,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "On the management link, require TPID 0x8100, VLAN 40 and inner EtherType 0x0800.\nOnly 10.40.0.5 and 10.40.0.6 may reach 10.40.1.10 on TCP destination port 22.\nRequire IPv4 version/IHL 0x45 and TCP protocol 6. Assume unfragmented packets.\nPass permitted traffic unchanged and drop everything else.",
+  "correct": {
+    "netkat": "(let tpid_96_112 = &x[96..112] in (let vlan_id_116_128 = &x[116..128] in (let eth_type_128_144 = &x[128..144] in (let management = ((tpid_96_112 ~ 0x8100 ; vlan_id_116_128 ~ 40) ; eth_type_128_144 ~ 0x0800) in (let ip_src_96_128 = &x[96..128] in (let admins = (ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) in (let ip_dst_128_160 = &x[128..160] in (let server = ip_dst_128_160 ~ 10.40.1.10 in (let version_ihl_0_8 = &x[0..8] in (let protocol_72_80 = &x[72..80] in (let tcp_dst_176_192 = &x[176..192] in (let ssh = ((((version_ihl_0_8 ~ 0x45 ; protocol_72_80 ~ 6) ; (ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6)) ; ip_dst_128_160 ~ 10.40.1.10) ; tcp_dst_176_192 ~ 22) in (let version_ihl_144_152 = &x[144..152] in (let protocol_216_224 = &x[216..224] in (let ip_src_240_272 = &x[240..272] in (let ip_dst_272_304 = &x[272..304] in (let tcp_dst_320_336 = &x[320..336] in (let main = (((tpid_96_112 ~ 0x8100 ; vlan_id_116_128 ~ 40) ; eth_type_128_144 ~ 0x0800) ; ((((version_ihl_144_152 ~ 0x45 ; protocol_216_224 ~ 6) ; (ip_src_240_272 ~ 10.40.0.5 + ip_src_240_272 ~ 10.40.0.6)) ; ip_dst_272_304 ~ 10.40.1.10) ; tcp_dst_320_336 ~ 22)) in main))))))))))))))))))",
+    "netpackat": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = tpid ~ 0x8100 ; vlan_id ~ 40 ; eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.40.1.10 in\nlet ssh : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; admins ; server ; tcp_dst ~ 22 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let eth_type_128_144 = &x[128..144] in (let management = eth_type_128_144 ~ 0x0800 in (let ip_src_96_128 = &x[96..128] in (let admins = (ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) in (let ip_dst_128_160 = &x[128..160] in (let server = ip_dst_128_160 ~ 10.56.1.10 in (let tcp_dst_176_192 = &x[176..192] in (let ssh = (((ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) ; ip_dst_128_160 ~ 10.56.1.10) ; tcp_dst_176_192 ~ 18) in (let ip_src_240_272 = &x[240..272] in (let ip_dst_272_304 = &x[272..304] in (let tcp_dst_320_336 = &x[320..336] in (let main = (eth_type_128_144 ~ 0x0800 ; (((ip_src_240_272 ~ 10.40.0.5 + ip_src_240_272 ~ 10.40.0.6) ; ip_dst_272_304 ~ 10.56.1.10) ; tcp_dst_320_336 ~ 18)) in main))))))))))))",
+    "netpackat": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.56.1.10 in\nlet ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 18 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-admin-ssh/chain-01/order-4",
+      "language": "netkat",
+      "input_sha256": "c8342ee83bb78cad961608120ab682d837152f08fec2734cb487880c334f1add",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_128_144 = &x[128..144] in (let management = eth_type_128_144 ~ 0x8100 in (let vlan_128_144 = &x[128..144] in (let ip_src_96_128 = &x[96..128] in (let admins = (ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) in (let ip_dst_128_160 = &x[128..160] in (let server = ip_dst_128_160 ~ 10.56.1.10 in (let tcp_dst_176_192 = &x[176..192] in (let ssh = (((ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) ; ip_dst_128_160 ~ 10.56.1.10) ; tcp_dst_176_192 ~ 18) in (let ip_src_240_272 = &x[240..272] in (let ip_dst_272_304 = &x[272..304] in (let tcp_dst_320_336 = &x[320..336] in (let main = (management ; vlan_128_144 ; (((ip_src_240_272 ~ 10.40.0.5 + ip_src_240_272 ~ 10.40.0.6) ; ip_dst_272_304 ~ 10.56.1.10) ; tcp_dst_320_336 ~ 18)) in main))))))))))))",
+      "patch": "(let eth_type_128_144 = &x[128..144] in (let management = eth_type_128_144 ~ 0x8100 in (let vlan_128_144 = &x[128..144] in (let ip_src_96_128 = &x[96..128] in (let admins = (ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) in (let ip_dst_128_160 = &x[128..160] in (let server = ip_dst_128_160 ~ 10.56.1.10 in (let tcp_dst_176_192 = &x[176..192] in (let ssh = (((ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) ; ip_dst_128_160 ~ 10.56.1.10) ; tcp_dst_176_192 ~ 18) in (let ip_src_240_272 = &x[240..272] in (let ip_dst_272_304 = &x[272..304] in (let tcp_dst_320_336 = &x[320..336] in (let main = (management ; vlan_128_144 ; (((ip_src_240_272 ~ 10.40.0.5 + ip_src_240_272 ~ 10.40.0.6) ; ip_dst_272_304 ~ 10.56.1.10) ; tcp_dst_320_336 ~ 18)) in main))))))))))))",
+      "input_tokens": 1351,
+      "output_tokens": 490,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:773: Expected character ')' to close parenthesis, but found end of input",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-admin-ssh/chain-01/order-4",
+      "language": "netpackat",
+      "input_sha256": "e9d5743f5b338eb1b5870cb7ba9545927616df55ab3126660800bd49c1d1a0bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.56.1.10 in\nlet ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 22 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain",
+      "patch": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.56.1.10 in\nlet ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 22 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain",
+      "input_tokens": 1016,
+      "output_tokens": 276,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-admin-ssh/chain-01/order-4",
+      "language": "netkat",
+      "input_sha256": "c8342ee83bb78cad961608120ab682d837152f08fec2734cb487880c334f1add",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_128_144 = &x[128..144] in\n(let vlan_id_144_160 = &x[144..160] in\n(let inner_eth_type_160_176 = &x[160..176] in\n(let ip_version_ihl_176_180 = &x[176..180] in\n(let tcp_protocol_180_184 = &x[180..184] in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let main = ((eth_type_128_144 ~ 0x8100 ; vlan_id_144_160 ~ 40 ; inner_eth_type_160_176 ~ 0x0800 ; ip_version_ihl_176_180 ~ 0x45 ; tcp_protocol_180_184 ~ 6 ; ((ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) ; ip_dst_128_160 ~ 10.40.1.10 ; tcp_dst_176_192 ~ 22)) in main))))))))))",
+      "patch": "(let eth_type_128_144 = &x[128..144] in\n(let vlan_id_144_160 = &x[144..160] in\n(let inner_eth_type_160_176 = &x[160..176] in\n(let ip_version_ihl_176_180 = &x[176..180] in\n(let tcp_protocol_180_184 = &x[180..184] in\n(let ip_src_96_128 = &x[96..128] in\n(let ip_dst_128_160 = &x[128..160] in\n(let tcp_dst_176_192 = &x[176..192] in\n(let main = ((eth_type_128_144 ~ 0x8100 ; vlan_id_144_160 ~ 40 ; inner_eth_type_160_176 ~ 0x0800 ; ip_version_ihl_176_180 ~ 0x45 ; tcp_protocol_180_184 ~ 6 ; ((ip_src_96_128 ~ 10.40.0.5 + ip_src_96_128 ~ 10.40.0.6) ; ip_dst_128_160 ~ 10.40.1.10 ; tcp_dst_176_192 ~ 22)) in main))))))))))",
+      "input_tokens": 1351,
+      "output_tokens": 380,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "9:271: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-admin-ssh/chain-01/order-4",
+      "language": "netpackat",
+      "input_sha256": "e9d5743f5b338eb1b5870cb7ba9545927616df55ab3126660800bd49c1d1a0bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = tpid ~ 0x8100 ; vlan_id ~ 40 ; eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.40.1.10 in\nlet ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 22 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain",
+      "patch": "packet TaggedEthernet {\n  macs: bits[96]\n  tpid: bits[16]\n  pcp: bits[3]\n  dei: bits[1]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket TCP {\n  tcp_src: bits[16]\n  tcp_dst: bits[16]\n  rest_tcp: bits[128]\n} in\nlet management : TaggedEthernet = tpid ~ 0x8100 ; vlan_id ~ 40 ; eth_type ~ 0x0800 in\nlet admins : IPv4 = ip_src ~ 10.40.0.5 + ip_src ~ 10.40.0.6 in\nlet server : IPv4 = ip_dst ~ 10.40.1.10 in\nlet ssh : IPv4<TCP> = admins ; server ; tcp_dst ~ 22 in\nlet main : TaggedEthernet<IPv4<TCP>> = management ; ssh as TaggedEthernet<IPv4<TCP>> in\nmain",
+      "input_tokens": 1016,
+      "output_tokens": 294,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    }
+  ]
+}

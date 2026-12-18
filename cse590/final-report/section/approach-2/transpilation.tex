@@ -1,0 +1,83 @@
+\subsection{Transpilation}
+\label{sec:np-transpilation}
+
+The transpiler checks the program before expanding policy references.
+Expanding them first would erase the distinction between the two
+declarations in Section~\ref{sec:np-typing}. It assigns bit ranges
+only after expansion, when each use of \texttt{to\_server} has a
+surrounding layout. Within IPv4, \texttt{ip\_dst} occupies $[128,160)$.
+Using \verb|&x[128..160]| as an absolute range would make both
+Ethernet callers read the wrong bits.
+
+Type checking starts in the empty environment
+$\Gamma_0=(\varnothing,\varnothing,\varnothing)$.
+\[
+ \frac{\Gamma_0\vdash e:\tau\quad
+       \mathsf{resolve}_{\varnothing}(e)=e'\quad
+       \varnothing,\varnothing\vdash e'\Downarrow E}
+      {\mathsf{transpile}(e)=E}
+ \quad\textsc{Transpile}
+\]
+The last judgment starts with empty maps for schemas and bit-range
+aliases. It can fail if a literal is too wide for its field.
+
+\subsubsection{Resolving policy references}
+We process bindings in source order. The map $\Delta$ associates
+each policy name with its fully expanded body. Before storing a new
+binding for $x$, we replace every policy reference on its right-hand
+side with the corresponding body from $\Delta$. A later binding of $x$
+cannot change earlier expansions. The final identifier still selects
+a binding in the output program.
+
+In the tagged policy, expansion leaves the field name in the last test.
+\begin{Verbatim}[frame=single,fontsize=\small]
+(ip_dst ~ 10.0.0.1) as TaggedEthernet<IPv4>
+\end{Verbatim}
+The enclosing \texttt{let} determines the field's position.
+
+\subsubsection{Lowering field accesses}
+Let $C_L$ translate an expanded policy under the layout $L$ of its
+enclosing binding. If $L(f)=(\beta,[a,b))$, we introduce a KATch\textsuperscript{2}
+alias $y$ for \verb|&x[a..b]|. Its name includes both endpoints to
+distinguish uses of the same field at different offsets. For a literal
+$\ell$ whose encoding $u$ fits in $b-a$ bits, we translate tests,
+assignments, and reinterpretations as follows.
+\[
+\begin{aligned}
+  C_L(f\sim\ell) &= y\sim u, &
+  C_L(f:=\ell) &= y:=u, \\
+  C_L(\rho\ \mathsf{as}\ \tau') &= C_L(\rho).
+\end{aligned}
+\]
+The transpiler translates the remaining operators recursively under
+the same $L$. It drops packet declarations and binds each alias before
+its first use. For the tagged policy, we show the generated code with
+literals in their original notation.
+\begin{Verbatim}[frame=single,fontsize=\small]
+let tpid_96_112      = &x[96..112] in
+let eth_type_128_144 = &x[128..144] in
+let ip_dst_272_304   = &x[272..304] in
+let tagged = tpid_96_112 ~ 0x8100; eth_type_128_144 ~ 0x0800;
+             ip_dst_272_304 ~ 10.0.0.1 in
+tagged
+\end{Verbatim}
+
+The transpiler erases \texttt{as} because the enclosing layout already
+measures offsets from the start of the frame. The lookup for
+\texttt{ip\_dst} gives $144+128=272$ in the tagged frame and
+$112+128=240$ in the untagged frame. Shifting at \texttt{as} would
+count the outer header twice. In Typed NetKAT, each focus enters a
+new field context, so the compiler advances the offset at that point.
+
+\subsubsection{Nested reinterpretation}
+Suppose headers $A$, $B$, and $C$ occupy 8, 16, and 4 bits,
+respectively, and $c$ is the only field of $C$.
+\begin{Verbatim}[frame=single,fontsize=\small]
+let p : C = c ~ 0xA in
+let q : A<B<C>> = (p as B<C>) as A<B<C>> in q
+\end{Verbatim}
+The checker validates each reinterpretation separately. In
+\texttt{p}, $c$ occupies $[0,4)$. In \texttt{q}, the two outer
+headers put $c$ at bit $8+16=24$, so the test reads $[24,28)$.
+The transpiler erases both annotations without adding another
+shift for the intermediate type \verb|B<C>|.

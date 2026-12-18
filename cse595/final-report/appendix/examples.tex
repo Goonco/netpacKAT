@@ -1,0 +1,321 @@
+% !TeX root = ../main.tex
+\clearpage
+\section{Case Studies of Policy Repair}
+\label{app:examples}
+
+We selected three pairs from the three-shot run of Qwen2.5-Coder-14B-Instruct. The model succeeded in both languages on the first pair and in a different language on each of the other two. Each case gives the specification shown to the model and excerpts from the two inputs and responses. We wrap long lines for readability. KATch\textsuperscript{2} evaluated the complete programs.
+
+\begingroup
+\newenvironment{policyexcerpt}[1]{%
+	\par\medskip\noindent\begin{minipage}{\linewidth}%
+	\small\textbf{#1}\par
+	\fontsize{9}{11.5}\selectfont
+	\setlength{\topsep}{3pt}\setlength{\partopsep}{0pt}%
+}{%
+	\end{minipage}\par\smallskip
+}
+
+\subsection{Successful Repair in Both Languages}
+\label{app:case-routing}
+\noindent{\small\texttt{route-host-table/chain-01/order-1}}
+
+\paragraph{Specification.}
+An IPv4 packet is preceded by switch metadata. Set the egress port to 2 for destination 10.8.0.10, to 4 for 10.8.0.20 and to 6 for 10.8.0.30. Drop packets for unknown destinations. Preserve the ingress port and all IP fields.
+
+\paragraph{Mutation.}
+The reference routes traffic for the mail server at \texttt{10.8.0.20} to port~4. A single bit flip changes the port to~5. In NetPacKAT, the assignment occurs once, in the definition of \texttt{mail}.
+
+\begin{policyexcerpt}{NetPacKAT input}
+	\begin{verbatim}
+let web : Switch<IPv4> =
+  ip_dst ~ 10.8.0.10 ; egress := 2 in
+let mail : Switch<IPv4> =
+  ip_dst ~ 10.8.0.20 ; egress := 5 in
+let storage : Switch<IPv4> =
+  ip_dst ~ 10.8.0.30 ; egress := 6 in
+let main : Switch<IPv4> =
+  web + mail + storage in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+The transpiler expands all three branches inside \texttt{main}. The NetKAT input thus contains the wrong port twice. Changing only the definition of \texttt{mail} would leave the forwarding behavior unchanged.
+
+\begin{policyexcerpt}{NetKAT input}
+	\begin{verbatim}
+(let mail = (ip_dst_144_176 ~ 10.8.0.20 ;
+             egress_8_16 := 5) in
+(let storage = (ip_dst_144_176 ~ 10.8.0.30 ;
+                egress_8_16 := 6) in
+(let main = (((ip_dst_144_176 ~ 10.8.0.10 ;
+               egress_8_16 := 2) +
+              (ip_dst_144_176 ~ 10.8.0.20 ;
+               egress_8_16 := 5)) +
+             (ip_dst_144_176 ~ 10.8.0.30 ;
+              egress_8_16 := 6)) in main))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+\newpage
+\subsubsection*{Two Ways to Restore the Route}
+
+The NetPacKAT response changes the assignment in \texttt{mail} back to~4. Since \texttt{main} already refers to \texttt{mail} by name, this one edit restores the route.
+
+\begin{policyexcerpt}{NetPacKAT repair and reference}
+	\begin{verbatim}
+let web : Switch<IPv4> =
+  ip_dst ~ 10.8.0.10 ; egress := 2 in
+let mail : Switch<IPv4> =
+  ip_dst ~ 10.8.0.20 ; egress := 4 in
+let storage : Switch<IPv4> =
+  ip_dst ~ 10.8.0.30 ; egress := 6 in
+let main : Switch<IPv4> =
+  web + mail + storage in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+The NetKAT response also corrects \texttt{mail}. It then replaces the expanded body of \texttt{main} with references to the three definitions. This removes the second occurrence of the incorrect assignment.
+
+\begin{policyexcerpt}{NetKAT repair}
+	\begin{verbatim}
+(let egress_8_16 = &x[8..16] in
+(let ip_dst_144_176 = &x[144..176] in
+(let web = (ip_dst_144_176 ~ 10.8.0.10 ;
+            egress_8_16 := 2) in
+(let mail = (ip_dst_144_176 ~ 10.8.0.20 ;
+             egress_8_16 := 4) in
+(let storage = (ip_dst_144_176 ~ 10.8.0.30 ;
+                egress_8_16 := 6) in
+(let main = (web + mail + storage) in main))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetKAT reference}
+	\begin{verbatim}
+(let main = (((ip_dst_144_176 ~ 10.8.0.10 ;
+               egress_8_16 := 2) +
+              (ip_dst_144_176 ~ 10.8.0.20 ;
+               egress_8_16 := 4)) +
+             (ip_dst_144_176 ~ 10.8.0.30 ;
+              egress_8_16 := 6)) in main))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+\paragraph{Verification.}
+KATch\textsuperscript{2} classified both repairs as \textit{Equivalent}. Only the NetPacKAT repair matched its reference text exactly. Expanding the three names in the repaired NetKAT \texttt{main} recovers the same destination tests and port assignments as the reference. Exact match would miss this valid repair even if we ignored whitespace.
+
+\clearpage
+\subsection{Successful Repair Only in NetPacKAT}
+\label{app:case-arp}
+\noindent{\small\texttt{multi-arp-and-ipv4/chain-02/order-5}}
+
+\paragraph{Specification.}
+Pass untagged IPv4 frames (EtherType 0x0800) destined for 192.0.2.25. Also pass ARP requests (EtherType 0x0806, opcode 1) for that same target IP. Require ARP hardware type 1, protocol type 0x0800 and hardware and protocol address lengths of 6 and 4 bytes respectively. Preserve accepted frames and drop all others, including ARP replies.
+
+\paragraph{Mutations.}
+The five edits below affect the ARP checks and remove the IPv4 branch from \texttt{main}. The definition of \texttt{to\_host} remains available in both inputs.
+
+\begin{center}
+	\small
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}clll@{}}
+		\toprule
+		Step & Field or branch & Reference & Mutant \\
+		\midrule
+		1 & EtherType & 0x0806 & 0x0A06 \\
+		2 & Hardware type & 1 & Test removed \\
+		3 & Hardware length & 6 & 22 \\
+		4 & IPv4 branch & \texttt{to\_host} & Removed \\
+		5 & Target IP & 192.0.2.25 & 192.1.2.25 \\
+		\bottomrule
+	\end{tabular*}
+\end{center}
+
+\begin{policyexcerpt}{NetPacKAT input}
+	\begin{verbatim}
+let arp_format : ARP =
+  protocol_type ~ 0x0800 ; hardware_len ~ 22 ;
+  protocol_len ~ 4 in
+let who_has : Ethernet<ARP> =
+  eth_type ~ 0x0A06 ;
+  arp_format as Ethernet<ARP> ;
+  opcode ~ 1 ; target_ip ~ 192.1.2.25 in
+let main : Ethernet<ARP> & Ethernet<IPv4> =
+  who_has in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetPacKAT repair and reference}
+	\begin{verbatim}
+let arp_format : ARP =
+  hardware_type ~ 1 ; protocol_type ~ 0x0800 ;
+  hardware_len ~ 6 ; protocol_len ~ 4 in
+let who_has : Ethernet<ARP> =
+  eth_type ~ 0x0806 ;
+  arp_format as Ethernet<ARP> ;
+  opcode ~ 1 ; target_ip ~ 192.0.2.25 in
+let main : Ethernet<ARP> & Ethernet<IPv4> =
+  to_host + who_has in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+The repair reverses all five mutations and retains the \texttt{as} annotation. The transpiler therefore resolves the fields of \texttt{arp\_format} relative to the ARP header, which starts at bit~112.
+
+\newpage
+\subsubsection*{Reusing a Policy at the Wrong Offset}
+
+The NetKAT input contains two sets of offsets. In the standalone \texttt{arp\_format} definition, the protocol type starts at bit~16. Inside \texttt{who\_has}, the same field starts at bit~128 because the Ethernet header precedes it.
+
+\begin{policyexcerpt}{NetKAT input, standalone ARP checks}
+	\begin{verbatim}
+(let arp_format =
+  ((protocol_type_16_32 ~ 0x0800 ;
+    hardware_len_32_40 ~ 22) ;
+   protocol_len_40_48 ~ 4) in
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetKAT input, ARP checks within Ethernet}
+	\begin{verbatim}
+(let who_has =
+  (((eth_type_96_112 ~ 0x0A06 ;
+     ((protocol_type_128_144 ~ 0x0800 ;
+       hardware_len_144_152 ~ 22) ;
+      protocol_len_152_160 ~ 4)) ;
+    opcode_160_176 ~ 1) ;
+   target_ip_304_336 ~ 192.1.2.25) in
+\end{verbatim}
+\end{policyexcerpt}
+
+The model corrects the three constants and restores the IPv4 branch. As in Appendix~\ref{app:case-routing}, it replaces an expanded expression with a named policy. Here, calling \texttt{arp\_format} inside \texttt{who\_has} changes which bits the policy reads.
+
+\begin{policyexcerpt}{NetKAT repair, standalone ARP checks}
+	\begin{verbatim}
+(let arp_format =
+  ((protocol_type_16_32 ~ 0x0800 ;
+    hardware_len_32_40 ~ 6) ;
+   protocol_len_40_48 ~ 4) in
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetKAT repair, use of the standalone checks}
+	\begin{verbatim}
+(let who_has =
+  (((eth_type_96_112 ~ 0x0806 ; arp_format) ;
+    opcode_160_176 ~ 1) ;
+   target_ip_304_336 ~ 192.0.2.25) in
+(let main = (to_host + who_has) in
+ main))))))))))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+\paragraph{Verification.}
+KATch\textsuperscript{2} classified the NetPacKAT repair as \textit{Equivalent} and the NetKAT repair as \textit{Different}. The NetKAT repair omits the hardware type test and reads bits \texttt{[16..48)} of the destination MAC address. For example, a valid ARP request for \texttt{192.0.2.25} sent to the broadcast MAC address has \texttt{0xFFFF} at bits \texttt{[16..32)}. The repaired policy incorrectly drops it because it expects \texttt{0x0800} there.
+
+\clearpage
+\subsection{Successful Repair Only in NetKAT}
+\label{app:case-dns}
+\noindent{\small\texttt{multi-dns-transports/chain-01/order-1}}
+
+\paragraph{Specification.}
+Pass unfragmented IPv4 traffic to resolver 198.51.100.53 only when version/IHL is 0x45 and the transport is either UDP (protocol 17) to port 53 or TCP (protocol 6) to port 53 or 853. All ports refer to the destination. Drop all other packets, including UDP to port 853. Do not change accepted packets.
+
+\paragraph{Mutation.}
+The reference checks the IP protocol before testing either TCP port. Removing this guard allows a UDP packet for port~853 to pass through the TCP branch. Both transports store their destination port at bits \texttt{[176..192)} in these layouts.
+
+\begin{policyexcerpt}{NetPacKAT reference}
+	\begin{verbatim}
+let udp_query : IPv4<UDP> =
+  protocol ~ 17 ; udp_dst ~ 53 in
+let tcp_query : IPv4<TCP> =
+  protocol ~ 6 ; (tcp_dst ~ 53 + tcp_dst ~ 853)
+  in
+let main : IPv4<TCP> & IPv4<UDP> =
+  resolver ; (udp_query + tcp_query) in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetPacKAT input}
+	\begin{verbatim}
+let tcp_query : IPv4<TCP> =
+  tcp_dst ~ 53 + tcp_dst ~ 853 in
+\end{verbatim}
+\end{policyexcerpt}
+
+\begin{policyexcerpt}{NetKAT input}
+	\begin{verbatim}
+(let tcp_dst_176_192 = &x[176..192] in
+(let tcp_query =
+  (tcp_dst_176_192 ~ 53 +
+   tcp_dst_176_192 ~ 853) in
+(let main =
+  ((version_ihl_0_8 ~ 0x45 ;
+    ip_dst_128_160 ~ 198.51.100.53) ;
+   ((protocol_72_80 ~ 17 ;
+     udp_dst_176_192 ~ 53) +
+    (tcp_dst_176_192 ~ 53 +
+     tcp_dst_176_192 ~ 853))) in main)))))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+In both inputs, the UDP branch still checks protocol~17. The unguarded TCP branch bypasses that restriction because the union accepts a packet whenever either branch accepts it.
+
+\newpage
+\subsubsection*{Protocol Guards and Port Tests}
+
+The NetKAT response restores the protocol test before the union of TCP ports. It also uses the corrected \texttt{tcp\_query} definition in \texttt{main}, so the guard applies to both ports.
+
+\begin{policyexcerpt}{NetKAT repair}
+	\begin{verbatim}
+(let protocol_72_80 = &x[72..80] in
+(let udp_dst_176_192 = &x[176..192] in
+(let udp_query =
+  (protocol_72_80 ~ 17 ;
+   udp_dst_176_192 ~ 53) in
+(let tcp_dst_176_192 = &x[176..192] in
+(let tcp_query =
+  (protocol_72_80 ~ 6 ;
+   (tcp_dst_176_192 ~ 53 +
+    tcp_dst_176_192 ~ 853)) in
+(let main = (resolver ;
+             (udp_query + tcp_query)) in
+ main)))))))))
+\end{verbatim}
+\end{policyexcerpt}
+
+The NetPacKAT response removes the test for port~853 and leaves the TCP branch without a protocol guard.
+
+\begin{policyexcerpt}{NetPacKAT repair}
+	\begin{verbatim}
+let udp_query : IPv4<UDP> =
+  protocol ~ 17 ; udp_dst ~ 53 in
+let tcp_query : IPv4<TCP> = tcp_dst ~ 53 in
+let main : IPv4<TCP> & IPv4<UDP> =
+  resolver ; (udp_query + tcp_query) in
+main
+\end{verbatim}
+\end{policyexcerpt}
+
+\paragraph{Verification.}
+KATch\textsuperscript{2} classified the NetKAT repair as \textit{Equivalent} and the NetPacKAT repair as \textit{Different}. The following packets all satisfy the resolver and version checks.
+
+\begin{center}
+	\small
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+		\toprule
+		& & & \multicolumn{2}{c}{Model repair} \\
+		\cmidrule(lr){4-5}
+		Packet & Ref. & Input & NetKAT & NetPacKAT \\
+		\midrule
+		UDP 53  & Pass & Pass & Pass & Pass \\
+		UDP 853 & Drop & Pass & Drop & Drop \\
+		TCP 53  & Pass & Pass & Pass & Pass \\
+		TCP 853 & Pass & Pass & Pass & Drop \\
+		\bottomrule
+	\end{tabular*}
+\end{center}
+
+Checking only the explicitly forbidden UDP traffic on port~853 would credit both repairs. TCP traffic on the same port distinguishes them. The \texttt{IPv4<TCP>} annotation locates the destination port, but the policy still needs an explicit test to establish that the packet carries TCP. \endgroup

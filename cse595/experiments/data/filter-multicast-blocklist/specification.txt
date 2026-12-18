@@ -1,0 +1,3 @@
+On IPv4 input, pass UDP packets (protocol 17) addressed to 239.1.1.10 or
+239.1.1.20 unless the source is 10.4.0.7, 10.4.0.9 or 10.4.0.11.
+Preserve all fields on accepted packets. Drop every other packet.

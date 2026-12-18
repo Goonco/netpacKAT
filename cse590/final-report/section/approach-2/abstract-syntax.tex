@@ -1,0 +1,38 @@
+\subsection{Abstract Syntax}
+
+We separate expressions $e$, which introduce declarations and select a
+result, from policies $\rho$, which operate on packet histories. Write
+$H$ for a header name, $x$ for a policy name, $f$ for a field name, and
+$\ell$ for a literal. A schema $s$ is an ordered list of one or more
+distinct field names with types $\beta$.
+\[
+\begin{aligned}
+  e &::= x \mid \mathsf{packet}\ H\ s\ \mathsf{in}\ e
+           \mid \mathsf{let}\ x:\tau = \rho\ \mathsf{in}\ e \\
+  \beta &::= \mathsf{bits}[n] \mid \mathtt{ip4\_addr}
+               \qquad (n>0) \\
+  \sigma &::= H \mid H\langle\sigma\rangle \\
+  \tau &::= \sigma_1 \mathbin{\&} \cdots \mathbin{\&} \sigma_k
+               \qquad (k\geq 1) \\
+  \rho &::= 0 \mid 1 \mid x \mid f \sim \ell \mid f := \ell
+          \mid \mathsf{dup} \mid {!}\rho
+          \mid \rho\,;\rho \mid \rho+\rho \mid \rho^*
+          \mid \rho\ \mathsf{as}\ \tau .
+\end{aligned}
+\]
+We preserve the original spelling of decimal, binary, hexadecimal,
+and IPv4 literals until translation. Leading zeros in binary and
+hexadecimal literals count toward the encoded width.
+
+\emph{Nesting} specifies wire order. In $H\langle A\rangle$, $A$
+immediately follows $H$. An \emph{intersection} gives several views
+of the same bits. In $H\langle A\rangle \mathbin{\&} H\langle B\rangle$,
+both views start at bit zero and share one copy of $H$. If $H$ occupies
+eight bits, both $A$ and $B$ begin at bit eight. A policy may access
+fields from either view if the layouts are compatible.
+
+We represent an intersection as a finite set of simple packet types
+$\sigma$, so order and repetition have no effect. The checker uses the
+empty set $\top$ internally when a policy requires no named layout.
+Every \texttt{let} binding and \texttt{as} target must specify a
+nonempty type.

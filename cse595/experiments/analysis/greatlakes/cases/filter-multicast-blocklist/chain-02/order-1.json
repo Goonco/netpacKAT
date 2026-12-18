@@ -1,0 +1,394 @@
+{
+  "id": "filter-multicast-blocklist/chain-02/order-1",
+  "seed": "filter-multicast-blocklist",
+  "chain": 2,
+  "order": 1,
+  "parent_id": null,
+  "mutations": [
+    {
+      "detail": {
+        "removed": "Left"
+      },
+      "kind": "RemoveBranch",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    }
+  ],
+  "specification": "On IPv4 input, pass UDP packets (protocol 17) addressed to 239.1.1.10 or\n239.1.1.20 unless the source is 10.4.0.7, 10.4.0.9 or 10.4.0.11.\nPreserve all fields on accepted packets. Drop every other packet.",
+  "correct": {
+    "netkat": "(let ip_dst_128_160 = &x[128..160] in (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in (let ip_src_96_128 = &x[96..128] in (let blocked = ((ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9) + ip_src_96_128 ~ 10.4.0.11) in (let protocol_72_80 = &x[72..80] in (let main = ((protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)) ; !((ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9) + ip_src_96_128 ~ 10.4.0.11)) in main))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let ip_dst_128_160 = &x[128..160] in (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in (let ip_src_96_128 = &x[96..128] in (let blocked = (ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in (let protocol_72_80 = &x[72..80] in (let main = ((protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)) ; !(ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11)) in main))))))",
+    "netpackat": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "1c4413bfcd905280a85a48c647e22ae42fad93948104d83c736e9862c6e8c3fb",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in (let ip_src_96_128 = &x[96..128] in (let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in (let protocol_72_80 = &x[72..80] in (let main = ((protocol_72_80 ~ 17 ; (multicast)) ; !(blocked)) in main))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in (let ip_src_96_128 = &x[96..128] in (let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in (let protocol_72_80 = &x[72..80] in (let main = ((protocol_72_80 ~ 17 ; (multicast)) ; !(blocked)) in main))))))",
+      "input_tokens": 1136,
+      "output_tokens": 216,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "d8342dfaedaffd3757bde96fcd770f196e654e401459b0018d20941b58f5d66c",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = (protocol ~ 17 ; multicast) + (!blocked) in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = (protocol ~ 17 ; multicast) + (!blocked) in\nmain",
+      "input_tokens": 867,
+      "output_tokens": 150,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "0b058dd8af817ce49fa4f5eb945686e7c2cd26c5197573ae5ac392df185c27ca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet ip_dst_128_160 = &x[128..160]\nlet multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)\nlet ip_src_96_128 = &x[96..128]\nlet blocked = (ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11)\nlet protocol_72_80 = &x[72..80]\n\nlet main = (\n    (protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20))\n    ; !(ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11))\n)\n\nmain\n```",
+      "patch": "let ip_dst_128_160 = &x[128..160]\nlet multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)\nlet ip_src_96_128 = &x[96..128]\nlet blocked = (ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11)\nlet protocol_72_80 = &x[72..80]\n\nlet main = (\n    (protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20))\n    ; !(ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11))\n)\n\nmain",
+      "input_tokens": 538,
+      "output_tokens": 275,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "7e463ac166339c3a60e2594b216ca1050bfab6d062588a7caf5bb40734214aba",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n}\n\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n}\n\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "input_tokens": 415,
+      "output_tokens": 152,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "10:1: Expected 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "0b058dd8af817ce49fa4f5eb945686e7c2cd26c5197573ae5ac392df185c27ca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in\n (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in\n  (let ip_src_96_128 = &x[96..128] in\n   (let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in\n    (let protocol_72_80 = &x[72..80] in\n     (let main = ((protocol_72_80 ~ 17 ; multicast) ; !(blocked)) in\n      main))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in\n (let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in\n  (let ip_src_96_128 = &x[96..128] in\n   (let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in\n    (let protocol_72_80 = &x[72..80] in\n     (let main = ((protocol_72_80 ~ 17 ; multicast) ; !(blocked)) in\n      main))))))",
+      "input_tokens": 538,
+      "output_tokens": 225,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "7e463ac166339c3a60e2594b216ca1050bfab6d062588a7caf5bb40734214aba",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "input_tokens": 415,
+      "output_tokens": 167,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "1c4413bfcd905280a85a48c647e22ae42fad93948104d83c736e9862c6e8c3fb",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in\n(let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in\n(let ip_src_96_128 = &x[96..128] in\n(let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in\n(let protocol_72_80 = &x[72..80] in\n(let main = ((protocol_72_80 ~ 17 ; multicast) ; !blocked) in main))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in\n(let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in\n(let ip_src_96_128 = &x[96..128] in\n(let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in\n(let protocol_72_80 = &x[72..80] in\n(let main = ((protocol_72_80 ~ 17 ; multicast) ; !blocked) in main))))))",
+      "input_tokens": 1136,
+      "output_tokens": 214,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "d8342dfaedaffd3757bde96fcd770f196e654e401459b0018d20941b58f5d66c",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "input_tokens": 867,
+      "output_tokens": 160,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "1c4413bfcd905280a85a48c647e22ae42fad93948104d83c736e9862c6e8c3fb",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in \n(let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in \n(let ip_src_96_128 = &x[96..128] in \n(let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in \n(let protocol_72_80 = &x[72..80] in \n(let main = ((protocol_72_80 ~ 17 ; multicast) ; !(blocked)) in main))))))",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in \n(let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in \n(let ip_src_96_128 = &x[96..128] in \n(let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in \n(let protocol_72_80 = &x[72..80] in \n(let main = ((protocol_72_80 ~ 17 ; multicast) ; !(blocked)) in main))))))",
+      "input_tokens": 1136,
+      "output_tokens": 214,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "d8342dfaedaffd3757bde96fcd770f196e654e401459b0018d20941b58f5d66c",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "input_tokens": 867,
+      "output_tokens": 160,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netkat",
+      "input_sha256": "0b058dd8af817ce49fa4f5eb945686e7c2cd26c5197573ae5ac392df185c27ca",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let ip_dst_128_160 = &x[128..160] in \n  let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in \n  let ip_src_96_128 = &x[96..128] in \n  let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in \n  let protocol_72_80 = &x[72..80] in \n  let main = ((protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)) ; !(blocked)) in \n  let drop_every_other = (main ; !main) in \n  drop_every_other)",
+      "patch": "(let ip_dst_128_160 = &x[128..160] in \n  let multicast = (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20) in \n  let ip_src_96_128 = &x[96..128] in \n  let blocked = (ip_src_96_128 ~ 10.4.0.7 + ip_src_96_128 ~ 10.4.0.9 + ip_src_96_128 ~ 10.4.0.11) in \n  let protocol_72_80 = &x[72..80] in \n  let main = ((protocol_72_80 ~ 17 ; (ip_dst_128_160 ~ 239.1.1.10 + ip_dst_128_160 ~ 239.1.1.20)) ; !(blocked)) in \n  let drop_every_other = (main ; !main) in \n  drop_every_other)",
+      "input_tokens": 538,
+      "output_tokens": 281,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "filter-multicast-blocklist/chain-02/order-1",
+      "language": "netpackat",
+      "input_sha256": "7e463ac166339c3a60e2594b216ca1050bfab6d062588a7caf5bb40734214aba",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain\n```",
+      "patch": "packet IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\nlet multicast : IPv4 = ip_dst ~ 239.1.1.10 + ip_dst ~ 239.1.1.20 in\nlet blocked : IPv4 = ip_src ~ 10.4.0.7 + ip_src ~ 10.4.0.9 + ip_src ~ 10.4.0.11 in\nlet main : IPv4 = protocol ~ 17 ; multicast ; !blocked in\nmain",
+      "input_tokens": 415,
+      "output_tokens": 167,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

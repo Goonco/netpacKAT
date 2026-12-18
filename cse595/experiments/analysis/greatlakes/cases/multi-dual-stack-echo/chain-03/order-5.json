@@ -1,0 +1,470 @@
+{
+  "id": "multi-dual-stack-echo/chain-03/order-5",
+  "seed": "multi-dual-stack-echo",
+  "chain": 3,
+  "order": 5,
+  "parent_id": "multi-dual-stack-echo/chain-03/order-4",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "186"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "5"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Hex": "0A00"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "12"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "64"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "Pass only echo requests on untagged Ethernet. For IPv4 (EtherType 0x0800),\nrequire version/IHL 0x45, protocol 1, ICMP type 8 and code 0. For IPv6\n(EtherType 0x86DD), require next header 58 immediately followed by ICMPv6\ntype 128 and code 0. Assume unfragmented traffic. Preserve matching frames\nand drop everything else.",
+  "correct": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let version_ihl_112_120 = &x[112..120] in (let protocol_184_192 = &x[184..192] in (let icmp_type_272_280 = &x[272..280] in (let icmp_code_280_288 = &x[280..288] in (let echo4 = ((((eth_type_96_112 ~ 0x0800 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 1) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) in (let next_header_160_168 = &x[160..168] in (let icmp6_type_432_440 = &x[432..440] in (let icmp6_code_440_448 = &x[440..448] in (let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 58) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0) in (let main = (((((eth_type_96_112 ~ 0x0800 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 1) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 58) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0)) in main)))))))))))",
+    "netpackat": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let version_ihl_112_120 = &x[112..120] in (let protocol_184_192 = &x[184..192] in (let icmp_type_272_280 = &x[272..280] in (let icmp_code_280_288 = &x[280..288] in (let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) in (let next_header_160_168 = &x[160..168] in (let icmp6_type_432_440 = &x[432..440] in (let icmp6_code_440_448 = &x[440..448] in (let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64) in (let main = (((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)) in main)))))))))))",
+    "netpackat": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "1d0e3bbc61d11cb93fb644c74e5797398496be8309d6381ca2e4106dee1049bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in (let version_ihl_112_120 = &x[112..120] in (let protocol_184_192 = &x[184..192] in (let icmp_type_272_280 = &x[272..280] in (let icmp_code_280_288 = &x[280..288] in (let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) in (let next_header_160_168 = &x[160..168] in (let icmp6_type_432_440 = &x[432..440] in (let icmp6_code_440_448 = &x[440..448] in (let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64) in (let main = (((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)) in main))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in (let version_ihl_112_120 = &x[112..120] in (let protocol_184_192 = &x[184..192] in (let icmp_type_272_280 = &x[272..280] in (let icmp_code_280_288 = &x[280..288] in (let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) in (let next_header_160_168 = &x[160..168] in (let icmp6_type_432_440 = &x[432..440] in (let icmp6_code_440_448 = &x[440..448] in (let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64) in (let main = (((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)) in main))))))))))))",
+      "input_tokens": 1395,
+      "output_tokens": 525,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "1:895: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "4ac295eacee6c381973d76a0b1989f2546f7acb37447e317b56cd15b841237ab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = (echo4 + echo6) + (eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0) + (eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64) in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = (echo4 + echo6) + (eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0) + (eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64) in\nmain",
+      "input_tokens": 1066,
+      "output_tokens": 414,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "7ca0a6f95249f61472044e034981812b8547766194f5e1123455045ff53f4f20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet eth_type_96_112 = &x[96..112]\nlet version_ihl_112_120 = &x[112..120]\nlet protocol_184_192 = &x[184..192]\nlet icmp_type_272_280 = &x[272..280]\nlet icmp_code_280_288 = &x[280..288]\nlet echo4 = (((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0)\nlet next_header_160_168 = &x[160..168]\nlet icmp6_type_432_440 = &x[432..440]\nlet icmp6_code_440_448 = &x[440..448]\nlet echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)\n\nmain = (((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)) in main))\n```",
+      "patch": "let eth_type_96_112 = &x[96..112]\nlet version_ihl_112_120 = &x[112..120]\nlet protocol_184_192 = &x[184..192]\nlet icmp_type_272_280 = &x[272..280]\nlet icmp_code_280_288 = &x[280..288]\nlet echo4 = (((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0)\nlet next_header_160_168 = &x[160..168]\nlet icmp6_type_432_440 = &x[432..440]\nlet icmp6_code_440_448 = &x[440..448]\nlet echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)\n\nmain = (((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0xC) ; icmp_code_280_288 ~ 0) + (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0xBA) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 64)) in main))",
+      "input_tokens": 797,
+      "output_tokens": 507,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "412c31edea0c43fa68d5675963a983b4835baef0a653ca797989a0acd86b3627",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackkat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\n\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\n\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\n\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0 in\n\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64 in\n\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\n\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\n\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\n\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\n\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 12 ; icmp_code ~ 0 in\n\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 64 in\n\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\n\nmain",
+      "input_tokens": 614,
+      "output_tokens": 341,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "7ca0a6f95249f61472044e034981812b8547766194f5e1123455045ff53f4f20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n (let version_ihl_112_120 = &x[112..120] in\n  (let protocol_184_192 = &x[184..192] in\n   (let icmp_type_272_280 = &x[272..280] in\n    (let icmp_code_280_288 = &x[280..288] in\n     (let next_header_160_168 = &x[160..168] in\n      (let icmp6_type_432_440 = &x[432..440] in\n       (let icmp6_code_440_448 = &x[440..448] in\n        (let echo4 = ((((eth_type_96_112 ~ 0x0800) ; (version_ihl_112_120 ~ 0x45)) ; (protocol_184_192 ~ 1)) ; (icmp_type_272_280 ~ 8)) ; (icmp_code_280_288 ~ 0)) in\n        (let echo6 = ((((eth_type_96_112 ~ 0x86DD) ; (next_header_160_168 ~ 58)) ; (icmp6_type_432_440 ~ 128)) ; (icmp6_code_440_448 ~ 0)) in\n        (let main = (echo4 + echo6)) in\n        main))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n (let version_ihl_112_120 = &x[112..120] in\n  (let protocol_184_192 = &x[184..192] in\n   (let icmp_type_272_280 = &x[272..280] in\n    (let icmp_code_280_288 = &x[280..288] in\n     (let next_header_160_168 = &x[160..168] in\n      (let icmp6_type_432_440 = &x[432..440] in\n       (let icmp6_code_440_448 = &x[440..448] in\n        (let echo4 = ((((eth_type_96_112 ~ 0x0800) ; (version_ihl_112_120 ~ 0x45)) ; (protocol_184_192 ~ 1)) ; (icmp_type_272_280 ~ 8)) ; (icmp_code_280_288 ~ 0)) in\n        (let echo6 = ((((eth_type_96_112 ~ 0x86DD) ; (next_header_160_168 ~ 58)) ; (icmp6_type_432_440 ~ 128)) ; (icmp6_code_440_448 ~ 0)) in\n        (let main = (echo4 + echo6)) in\n        main))))))))))",
+      "input_tokens": 797,
+      "output_tokens": 406,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "9:162: Expected 'in' after definition, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "412c31edea0c43fa68d5675963a983b4835baef0a653ca797989a0acd86b3627",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "input_tokens": 614,
+      "output_tokens": 338,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "1d0e3bbc61d11cb93fb644c74e5797398496be8309d6381ca2e4106dee1049bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n(let version_ihl_112_120 = &x[112..120] in\n(let protocol_184_192 = &x[184..192] in\n(let icmp_type_272_280 = &x[272..280] in\n(let icmp_code_280_288 = &x[280..288] in\n(let echo4 = ((((eth_type_96_112 ~ 0x0800 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 1) ; icmp_type_272_280 ~ 8) ; icmp_code_280_288 ~ 0) in\n(let next_header_160_168 = &x[160..168] in\n(let icmp6_type_432_440 = &x[432..440] in\n(let icmp6_code_440_448 = &x[440..448] in\n(let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 58) ; icmp6_type_432_440 ~ 128) ; icmp6_code_440_448 ~ 0) in\n(let main = (echo4 + echo6) in main))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n(let version_ihl_112_120 = &x[112..120] in\n(let protocol_184_192 = &x[184..192] in\n(let icmp_type_272_280 = &x[272..280] in\n(let icmp_code_280_288 = &x[280..288] in\n(let echo4 = ((((eth_type_96_112 ~ 0x0800 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 1) ; icmp_type_272_280 ~ 8) ; icmp_code_280_288 ~ 0) in\n(let next_header_160_168 = &x[160..168] in\n(let icmp6_type_432_440 = &x[432..440] in\n(let icmp6_code_440_448 = &x[440..448] in\n(let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 58) ; icmp6_type_432_440 ~ 128) ; icmp6_code_440_448 ~ 0) in\n(let main = (echo4 + echo6) in main))))))))))))",
+      "input_tokens": 1395,
+      "output_tokens": 376,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "11:47: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "4ac295eacee6c381973d76a0b1989f2546f7acb37447e317b56cd15b841237ab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "input_tokens": 1066,
+      "output_tokens": 331,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "1d0e3bbc61d11cb93fb644c74e5797398496be8309d6381ca2e4106dee1049bd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n(let version_ihl_112_120 = &x[112..120] in\n(let protocol_184_192 = &x[184..192] in\n(let icmp_type_272_280 = &x[272..280] in\n(let icmp_code_280_288 = &x[280..288] in\n(let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) in\n(let next_header_160_168 = &x[160..168] in\n(let icmp6_type_432_440 = &x[432..440] in\n(let icmp6_code_440_448 = &x[440..448] in\n(let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0x3B) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0) in\n(let main = (((echo4 + echo6) + 0) in main)))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n(let version_ihl_112_120 = &x[112..120] in\n(let protocol_184_192 = &x[184..192] in\n(let icmp_type_272_280 = &x[272..280] in\n(let icmp_code_280_288 = &x[280..288] in\n(let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) in\n(let next_header_160_168 = &x[160..168] in\n(let icmp6_type_432_440 = &x[432..440] in\n(let icmp6_code_440_448 = &x[440..448] in\n(let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0x3B) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0) in\n(let main = (((echo4 + echo6) + 0) in main)))))))))))",
+      "input_tokens": 1395,
+      "output_tokens": 385,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "11:36: Expected character ')' to close parenthesis, but found keyword 'in'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "4ac295eacee6c381973d76a0b1989f2546f7acb37447e317b56cd15b841237ab",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "input_tokens": 1066,
+      "output_tokens": 331,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netkat",
+      "input_sha256": "7ca0a6f95249f61472044e034981812b8547766194f5e1123455045ff53f4f20",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let eth_type_96_112 = &x[96..112] in \n  let version_ihl_112_120 = &x[112..120] in \n  let protocol_184_192 = &x[184..192] in \n  let icmp_type_272_280 = &x[272..280] in \n  let icmp_code_280_288 = &x[280..288] in \n  let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) in \n  let next_header_160_168 = &x[160..168] in \n  let icmp6_type_432_440 = &x[432..440] in \n  let icmp6_code_440_448 = &x[440..448] in \n  let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0x3B) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0) in \n  let main = (((echo4 + echo6) * eth_type_96_112 ~ 0x0000) + 0) in \n  main)\n```",
+      "patch": "(let eth_type_96_112 = &x[96..112] in \n  let version_ihl_112_120 = &x[112..120] in \n  let protocol_184_192 = &x[184..192] in \n  let icmp_type_272_280 = &x[272..280] in \n  let icmp_code_280_288 = &x[280..288] in \n  let echo4 = ((((eth_type_96_112 ~ 0x0A00 ; version_ihl_112_120 ~ 0x45) ; protocol_184_192 ~ 5) ; icmp_type_272_280 ~ 0x8) ; icmp_code_280_288 ~ 0) in \n  let next_header_160_168 = &x[160..168] in \n  let icmp6_type_432_440 = &x[432..440] in \n  let icmp6_code_440_448 = &x[440..448] in \n  let echo6 = (((eth_type_96_112 ~ 0x86DD ; next_header_160_168 ~ 0x3B) ; icmp6_type_432_440 ~ 0x80) ; icmp6_code_440_448 ~ 0) in \n  let main = (((echo4 + echo6) * eth_type_96_112 ~ 0x0000) + 0) in \n  main)",
+      "input_tokens": 797,
+      "output_tokens": 419,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "11:34: Expected character ')' to close parenthesis, but found identifier 'eth_type_96_112'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-dual-stack-echo/chain-03/order-5",
+      "language": "netpackat",
+      "input_sha256": "412c31edea0c43fa68d5675963a983b4835baef0a653ca797989a0acd86b3627",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ICMP {\n  icmp_type: bits[8]\n  icmp_code: bits[8]\n  icmp_checksum: bits[16]\n} in\npacket IPv6 {\n  version_traffic_flow: bits[32]\n  payload_length: bits[16]\n  next_header: bits[8]\n  hop_limit: bits[8]\n  addresses: bits[256]\n} in\npacket ICMPv6 {\n  icmp6_type: bits[8]\n  icmp6_code: bits[8]\n  icmp6_checksum: bits[16]\n} in\nlet echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0800 ; version_ihl ~ 0x45 ; protocol ~ 1 ; icmp_type ~ 8 ; icmp_code ~ 0 in\nlet echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 58 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in\nlet main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in\nmain",
+      "input_tokens": 614,
+      "output_tokens": 338,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

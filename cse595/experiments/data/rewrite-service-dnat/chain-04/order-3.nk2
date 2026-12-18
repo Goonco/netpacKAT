@@ -1,0 +1,18 @@
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+packet TCP {
+  tcp_src: bits[16]
+  tcp_dst: bits[16]
+  rest_tcp: bits[128]
+} in
+let vip : IPv4 = ip_dst ~ 192.0.2.100 in
+let web : IPv4<TCP> = tcp_dst ~ 80 ; ip_dst := 10.5.32.10 ; tcp_dst := 24464 in
+let secure_web : IPv4<TCP> = tcp_dst ~ 443 ; ip_dst := 10.5.0.20 ; tcp_dst := 8441 in
+let main : IPv4<TCP> = version_ihl ~ 0x45 ; protocol ~ 6 ; vip ; (web + secure_web) in
+main

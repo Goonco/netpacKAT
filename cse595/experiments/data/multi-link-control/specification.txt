@@ -1,0 +1,5 @@
+On untagged Ethernet, allow LLDP frames (EtherType 0x88CC) addressed to
+01:80:C2:00:00:0E only when the first TLV is a chassis ID (type 1).
+Also allow slow protocol frames (EtherType 0x8809) addressed to
+01:80:C2:00:00:02 only for LACP subtype 1 and version 1.
+Pass matching frames unchanged and drop all others.

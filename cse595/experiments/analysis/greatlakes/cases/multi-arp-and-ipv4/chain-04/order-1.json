@@ -1,0 +1,395 @@
+{
+  "id": "multi-arp-and-ipv4/chain-04/order-1",
+  "seed": "multi-arp-and-ipv4",
+  "chain": 4,
+  "order": 1,
+  "parent_id": null,
+  "mutations": [
+    {
+      "kind": "RemoveGuard",
+      "let_index": 1,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    }
+  ],
+  "specification": "Pass untagged IPv4 frames (EtherType 0x0800) destined for 192.0.2.25.\nAlso pass ARP requests (EtherType 0x0806, opcode 1) for that same target IP.\nRequire ARP hardware type 1, protocol type 0x0800 and hardware and protocol\naddress lengths of 6 and 4 bytes respectively. Preserve accepted frames\nand drop all others, including ARP replies.",
+  "correct": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let ip_dst_240_272 = &x[240..272] in (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in (let hardware_type_0_16 = &x[0..16] in (let protocol_type_16_32 = &x[16..32] in (let hardware_len_32_40 = &x[32..40] in (let protocol_len_40_48 = &x[40..48] in (let arp_format = (((hardware_type_0_16 ~ 1 ; protocol_type_16_32 ~ 0x0800) ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in (let hardware_type_112_128 = &x[112..128] in (let protocol_type_128_144 = &x[128..144] in (let hardware_len_144_152 = &x[144..152] in (let protocol_len_152_160 = &x[152..160] in (let opcode_160_176 = &x[160..176] in (let target_ip_304_336 = &x[304..336] in (let who_has = (((eth_type_96_112 ~ 0x0806 ; (((hardware_type_112_128 ~ 1 ; protocol_type_128_144 ~ 0x0800) ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; (((hardware_type_112_128 ~ 1 ; protocol_type_128_144 ~ 0x0800) ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))))",
+    "netpackat": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = hardware_type ~ 1 ; protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let eth_type_96_112 = &x[96..112] in (let ip_dst_240_272 = &x[240..272] in (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in (let protocol_type_16_32 = &x[16..32] in (let hardware_len_32_40 = &x[32..40] in (let protocol_len_40_48 = &x[40..48] in (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in (let protocol_type_128_144 = &x[128..144] in (let hardware_len_144_152 = &x[144..152] in (let protocol_len_152_160 = &x[152..160] in (let opcode_160_176 = &x[160..176] in (let target_ip_304_336 = &x[304..336] in (let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))",
+    "netpackat": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "a8109481b2ed6babc5651c5bac3729206c106f211bbc23e9c8b82a55a52b1b43",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in (let ip_dst_240_272 = &x[240..272] in (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in (let protocol_type_16_32 = &x[16..32] in (let hardware_len_32_40 = &x[32..40] in (let protocol_len_40_48 = &x[40..48] in (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in (let protocol_type_128_144 = &x[128..144] in (let hardware_len_144_152 = &x[144..152] in (let protocol_len_152_160 = &x[152..160] in (let opcode_160_176 = &x[160..176] in (let target_ip_304_336 = &x[304..336] in (let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in (let ip_dst_240_272 = &x[240..272] in (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in (let protocol_type_16_32 = &x[16..32] in (let hardware_len_32_40 = &x[32..40] in (let protocol_len_40_48 = &x[40..48] in (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in (let protocol_type_128_144 = &x[128..144] in (let hardware_len_144_152 = &x[144..152] in (let protocol_len_152_160 = &x[152..160] in (let opcode_160_176 = &x[160..176] in (let target_ip_304_336 = &x[304..336] in (let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))",
+      "input_tokens": 1476,
+      "output_tokens": 603,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "d728c9bc26eedf4187b0b8177563ad1602062a45f1bbcaf214bbc34e94bf09dd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "input_tokens": 1036,
+      "output_tokens": 301,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "d66acfd8e07ddbb9f18cda13ac669bdaec7e2ee4c79526289399983015142caa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\nlet eth_type_96_112 = &x[96..112]\nlet ip_dst_240_272 = &x[240..272]\nlet to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25)\nlet protocol_type_16_32 = &x[16..32]\nlet hardware_len_32_40 = &x[32..40]\nlet protocol_len_40_48 = &x[40..48]\nlet arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)\nlet protocol_type_128_144 = &x[128..144]\nlet hardware_len_144_152 = &x[144..152]\nlet protocol_len_152_160 = &x[152..160]\nlet opcode_160_176 = &x[160..176]\nlet target_ip_304_336 = &x[304..336]\nlet who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)\nlet main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25))\nmain\n```",
+      "patch": "let eth_type_96_112 = &x[96..112]\nlet ip_dst_240_272 = &x[240..272]\nlet to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25)\nlet protocol_type_16_32 = &x[16..32]\nlet hardware_len_32_40 = &x[32..40]\nlet protocol_len_40_48 = &x[40..48]\nlet arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)\nlet protocol_type_128_144 = &x[128..144]\nlet hardware_len_144_152 = &x[144..152]\nlet protocol_len_152_160 = &x[152..160]\nlet opcode_160_176 = &x[160..176]\nlet target_ip_304_336 = &x[304..336]\nlet who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)\nlet main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25))\nmain",
+      "input_tokens": 878,
+      "output_tokens": 578,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "2:1: Expected 'in' after bit range alias, but found keyword 'let'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "6b350f6c384b6cbad261fedf45ca8fbaf66913c718de00f90512aee7ea4b2b78",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "f26bbdb28aa9e2d69567b8fd672ae93043f24870d731e84ae7aad971435df0b2",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\n\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\n\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\n\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\n\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\n\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\n\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\n\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\n\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\n\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\n\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\n\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\n\nmain",
+      "input_tokens": 584,
+      "output_tokens": 308,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-1.5b-6b350f6c384b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "d66acfd8e07ddbb9f18cda13ac669bdaec7e2ee4c79526289399983015142caa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n (let ip_dst_240_272 = &x[240..272] in\n  (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n   (let protocol_type_16_32 = &x[16..32] in\n    (let hardware_len_32_40 = &x[32..40] in\n     (let protocol_len_40_48 = &x[40..48] in\n      (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n       (let protocol_type_128_144 = &x[128..144] in\n        (let hardware_len_144_152 = &x[144..152] in\n         (let protocol_len_152_160 = &x[152..160] in\n          (let opcode_160_176 = &x[160..176] in\n           (let target_ip_304_336 = &x[304..336] in\n            (let who_has = (((eth_type_96_112 ~ 0x0806 ; arp_format) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n             (let main = (to_host + who_has) in\n              main))))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n (let ip_dst_240_272 = &x[240..272] in\n  (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n   (let protocol_type_16_32 = &x[16..32] in\n    (let hardware_len_32_40 = &x[32..40] in\n     (let protocol_len_40_48 = &x[40..48] in\n      (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n       (let protocol_type_128_144 = &x[128..144] in\n        (let hardware_len_144_152 = &x[144..152] in\n         (let protocol_len_152_160 = &x[152..160] in\n          (let opcode_160_176 = &x[160..176] in\n           (let target_ip_304_336 = &x[304..336] in\n            (let who_has = (((eth_type_96_112 ~ 0x0806 ; arp_format) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n             (let main = (to_host + who_has) in\n              main))))))))))))))",
+      "input_tokens": 878,
+      "output_tokens": 442,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 0,
+      "run": "d447243667c4c8985c58dfb66316f8de7b3cacf6ad51074f25696f618189020b",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "f26bbdb28aa9e2d69567b8fd672ae93043f24870d731e84ae7aad971435df0b2",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = hardware_type ~ 1 ; protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = hardware_type ~ 1 ; protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "input_tokens": 584,
+      "output_tokens": 314,
+      "finish": "stop",
+      "source_file": "qwen-14b-0shot-d447243667c4.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "a8109481b2ed6babc5651c5bac3729206c106f211bbc23e9c8b82a55a52b1b43",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n(let ip_dst_240_272 = &x[240..272] in\n(let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n(let protocol_type_16_32 = &x[16..32] in\n(let hardware_len_32_40 = &x[32..40] in\n(let protocol_len_40_48 = &x[40..48] in\n(let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n(let protocol_type_128_144 = &x[128..144] in\n(let hardware_len_144_152 = &x[144..152] in\n(let protocol_len_152_160 = &x[152..160] in\n(let opcode_160_176 = &x[160..176] in\n(let target_ip_304_336 = &x[304..336] in\n(let who_has = (((eth_type_96_112 ~ 0x0806 ; arp_format) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n(let main = (to_host + who_has) in main))))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n(let ip_dst_240_272 = &x[240..272] in\n(let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n(let protocol_type_16_32 = &x[16..32] in\n(let hardware_len_32_40 = &x[32..40] in\n(let protocol_len_40_48 = &x[40..48] in\n(let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n(let protocol_type_128_144 = &x[128..144] in\n(let hardware_len_144_152 = &x[144..152] in\n(let protocol_len_152_160 = &x[152..160] in\n(let opcode_160_176 = &x[160..176] in\n(let target_ip_304_336 = &x[304..336] in\n(let who_has = (((eth_type_96_112 ~ 0x0806 ; arp_format) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n(let main = (to_host + who_has) in main))))))))))))))",
+      "input_tokens": 1476,
+      "output_tokens": 415,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "063721cbf7d29e8853c32b3366ac338b4bc46b5811e92c69467eb99ffcf568cd",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "d728c9bc26eedf4187b0b8177563ad1602062a45f1bbcaf214bbc34e94bf09dd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = hardware_type ~ 1 ; protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = hardware_type ~ 1 ; protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "input_tokens": 1036,
+      "output_tokens": 307,
+      "finish": "stop",
+      "source_file": "qwen-14b-3shot-063721cbf7d2.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "a8109481b2ed6babc5651c5bac3729206c106f211bbc23e9c8b82a55a52b1b43",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let eth_type_96_112 = &x[96..112] in\n(let ip_dst_240_272 = &x[240..272] in\n(let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n(let protocol_type_16_32 = &x[16..32] in\n(let hardware_len_32_40 = &x[32..40] in\n(let protocol_len_40_48 = &x[40..48] in\n(let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n(let opcode_160_176 = &x[160..176] in\n(let target_ip_304_336 = &x[304..336] in\n(let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n(let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))",
+      "patch": "(let eth_type_96_112 = &x[96..112] in\n(let ip_dst_240_272 = &x[240..272] in\n(let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in\n(let protocol_type_16_32 = &x[16..32] in\n(let hardware_len_32_40 = &x[32..40] in\n(let protocol_len_40_48 = &x[40..48] in\n(let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in\n(let opcode_160_176 = &x[160..176] in\n(let target_ip_304_336 = &x[304..336] in\n(let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in\n(let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25)) in main))))))))))))))",
+      "input_tokens": 1476,
+      "output_tokens": 516,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "11:262: Expected operator, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "d728c9bc26eedf4187b0b8177563ad1602062a45f1bbcaf214bbc34e94bf09dd",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "input_tokens": 1036,
+      "output_tokens": 301,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netkat",
+      "input_sha256": "d66acfd8e07ddbb9f18cda13ac669bdaec7e2ee4c79526289399983015142caa",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netkat\n(let eth_type_96_112 = &x[96..112] in \n  (let ip_dst_240_272 = &x[240..272] in \n    (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in \n      (let protocol_type_16_32 = &x[16..32] in \n        (let hardware_len_32_40 = &x[32..40] in \n          (let protocol_len_40_48 = &x[40..48] in \n            (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in \n              (let protocol_type_128_144 = &x[128..144] in \n                (let hardware_len_144_152 = &x[144..152] in \n                  (let protocol_len_152_160 = &x[152..160] in \n                    (let opcode_160_176 = &x[160..176] in \n                      (let target_ip_304_336 = &x[304..336] in \n                        (let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in \n                          (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + \n                            (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25))) in \n                            main)))))))))))))))))\n```",
+      "patch": "(let eth_type_96_112 = &x[96..112] in \n  (let ip_dst_240_272 = &x[240..272] in \n    (let to_host = (eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) in \n      (let protocol_type_16_32 = &x[16..32] in \n        (let hardware_len_32_40 = &x[32..40] in \n          (let protocol_len_40_48 = &x[40..48] in \n            (let arp_format = ((protocol_type_16_32 ~ 0x0800 ; hardware_len_32_40 ~ 6) ; protocol_len_40_48 ~ 4) in \n              (let protocol_type_128_144 = &x[128..144] in \n                (let hardware_len_144_152 = &x[144..152] in \n                  (let protocol_len_152_160 = &x[152..160] in \n                    (let opcode_160_176 = &x[160..176] in \n                      (let target_ip_304_336 = &x[304..336] in \n                        (let who_has = (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25) in \n                          (let main = ((eth_type_96_112 ~ 0x0800 ; ip_dst_240_272 ~ 192.0.2.25) + \n                            (((eth_type_96_112 ~ 0x0806 ; ((protocol_type_128_144 ~ 0x0800 ; hardware_len_144_152 ~ 6) ; protocol_len_152_160 ~ 4)) ; opcode_160_176 ~ 1) ; target_ip_304_336 ~ 192.0.2.25))) in \n                            main)))))))))))))))))",
+      "input_tokens": 878,
+      "output_tokens": 638,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "message": "15:205: Expected 'in' after definition, but found character ')'",
+        "status": "parse_error"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "run": "a60e7940206be6b654f735afb997a3d60956c55ee228b23288ee16fa59b93dd4",
+      "id": "multi-arp-and-ipv4/chain-04/order-1",
+      "language": "netpackat",
+      "input_sha256": "f26bbdb28aa9e2d69567b8fd672ae93043f24870d731e84ae7aad971435df0b2",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "```netpackat\npacket Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain\n```",
+      "patch": "packet Ethernet {\n  macs: bits[96]\n  eth_type: bits[16]\n} in\npacket IPv4 {\n  version_ihl: bits[8]\n  before_protocol: bits[64]\n  protocol: bits[8]\n  checksum: bits[16]\n  ip_src: ip4_addr\n  ip_dst: ip4_addr\n} in\npacket ARP {\n  hardware_type: bits[16]\n  protocol_type: bits[16]\n  hardware_len: bits[8]\n  protocol_len: bits[8]\n  opcode: bits[16]\n  sender_mac: bits[48]\n  sender_ip: ip4_addr\n  target_mac: bits[48]\n  target_ip: ip4_addr\n} in\nlet to_host : Ethernet<IPv4> = eth_type ~ 0x0800 ; ip_dst ~ 192.0.2.25 in\nlet arp_format : ARP = protocol_type ~ 0x0800 ; hardware_len ~ 6 ; protocol_len ~ 4 in\nlet who_has : Ethernet<ARP> = eth_type ~ 0x0806 ; arp_format as Ethernet<ARP> ; opcode ~ 1 ; target_ip ~ 192.0.2.25 in\nlet main : Ethernet<ARP> & Ethernet<IPv4> = to_host + who_has in\nmain",
+      "input_tokens": 584,
+      "output_tokens": 308,
+      "finish": "stop",
+      "shots": 0,
+      "source_file": "qwen-7b-a60e7940206b.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    }
+  ]
+}

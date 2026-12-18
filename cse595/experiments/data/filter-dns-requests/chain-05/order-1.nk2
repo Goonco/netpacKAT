@@ -1,0 +1,25 @@
+packet Ethernet {
+  macs: bits[96]
+  eth_type: bits[16]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+packet UDP {
+  udp_src: bits[16]
+  udp_dst: bits[16]
+  udp_length: bits[16]
+  udp_checksum: bits[16]
+} in
+let is_ipv4 : Ethernet = eth_type ~ 0x0800 in
+let is_udp : IPv4 = version_ihl ~ 0x45 ; protocol ~ 17 in
+let resolver : IPv4 = ip_dst ~ 10.1.0.53 + ip_dst ~ 10.2.0.53 in
+let dns : UDP = udp_dst ~ 53 in
+let request : IPv4<UDP> = is_udp ; resolver ; dns as IPv4<UDP> in
+let main : Ethernet<IPv4<UDP>> = request as Ethernet<IPv4<UDP>> in
+main

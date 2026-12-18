@@ -1,0 +1,5 @@
+The printer at 192.0.2.50 accepts TCP traffic on two destination ports.
+Only workstations 192.0.2.21 and 192.0.2.22 may use port 631. Only the
+spooler at 192.0.2.30 may use port 9100. Assume unfragmented IP traffic
+and require version/IHL 0x45 and protocol 6. Pass matches unchanged and
+drop all other packets.

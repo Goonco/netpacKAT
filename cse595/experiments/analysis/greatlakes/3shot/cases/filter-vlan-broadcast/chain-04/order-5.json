@@ -1,0 +1,188 @@
+{
+  "id": "filter-vlan-broadcast/chain-04/order-5",
+  "seed": "filter-vlan-broadcast",
+  "chain": 4,
+  "order": 5,
+  "parent_id": "filter-vlan-broadcast/chain-04/order-4",
+  "mutations": [
+    {
+      "detail": {
+        "Hex": "FFBFFFFFFFFF"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Hex": "C100"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 1,
+      "policy_path": []
+    },
+    {
+      "detail": {
+        "Decimal": "2082"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "8"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 2,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "removed": "Left"
+      },
+      "kind": "RemoveBranch",
+      "let_index": 3,
+      "policy_path": []
+    }
+  ],
+  "specification": "Pass a frame unchanged if its destination MAC is FF:FF:FF:FF:FF:FF, its tag\nhas TPID 0x8100 and VLAN ID 12 or 34, and its inner EtherType is ARP (0x0806)\nor IPv4 (0x0800). Ignore the source MAC, priority and DEI. Drop every other frame.",
+  "correct": {
+    "netkat": "(let mac_dst_0_48 = &x[0..48] in (let broadcast = mac_dst_0_48 ~ 0xFFFFFFFFFFFF in (let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0x8100 in (let vlan_id_116_128 = &x[116..128] in (let local_vlan = (vlan_id_116_128 ~ 0xC + vlan_id_116_128 ~ 34) in (let eth_type_128_144 = &x[128..144] in (let payload = (eth_type_128_144 ~ 0x0806 + eth_type_128_144 ~ 0x0800) in (let main = (((mac_dst_0_48 ~ 0xFFFFFFFFFFFF ; tpid_96_112 ~ 0x8100) ; (vlan_id_116_128 ~ 0xC + vlan_id_116_128 ~ 34)) ; (eth_type_128_144 ~ 0x0806 + eth_type_128_144 ~ 0x0800)) in main)))))))))",
+    "netpackat": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFFFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 12 + vlan_id ~ 34 in\nlet payload : TaggedEthernet = eth_type ~ 0x0806 + eth_type ~ 0x0800 in\nlet main : TaggedEthernet = broadcast ; tagged ; local_vlan ; payload in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let mac_dst_0_48 = &x[0..48] in (let broadcast = mac_dst_0_48 ~ 0xFFBFFFFFFFFF in (let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0xC100 in (let vlan_id_116_128 = &x[116..128] in (let local_vlan = (vlan_id_116_128 ~ 0x8 + vlan_id_116_128 ~ 0x822) in (let eth_type_128_144 = &x[128..144] in (let payload = eth_type_128_144 ~ 0x0800 in (let main = (((mac_dst_0_48 ~ 0xFFBFFFFFFFFF ; tpid_96_112 ~ 0xC100) ; (vlan_id_116_128 ~ 0x8 + vlan_id_116_128 ~ 0x822)) ; eth_type_128_144 ~ 0x0800) in main)))))))))",
+    "netpackat": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFBFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0xC100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 8 + vlan_id ~ 2082 in\nlet payload : TaggedEthernet = eth_type ~ 0x0800 in\nlet main : TaggedEthernet = broadcast ; tagged ; local_vlan ; payload in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-vlan-broadcast/chain-04/order-5",
+      "language": "netkat",
+      "input_sha256": "3789976a5fd48a7a300a21bd0e5d700bda0ac207c633568a34360988343bb73c",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_dst_0_48 = &x[0..48] in (let broadcast = mac_dst_0_48 ~ 0xFFBFFFFFFFFF in (let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0xC100 in (let vlan_id_116_128 = &x[116..128] in (let local_vlan = (vlan_id_116_128 ~ 0x8 + vlan_id_116_128 ~ 0x822) in (let eth_type_128_144 = &x[128..144] in (let payload = eth_type_128_144 ~ 0x0800 in (let main = (((mac_dst_0_48 ~ 0xFFBFFFFFFFFF ; tpid_96_112 ~ 0xC100) ; (local_vlan)) ; eth_type_128_144 ~ 0x0800) in main)))))))))",
+      "patch": "(let mac_dst_0_48 = &x[0..48] in (let broadcast = mac_dst_0_48 ~ 0xFFBFFFFFFFFF in (let tpid_96_112 = &x[96..112] in (let tagged = tpid_96_112 ~ 0xC100 in (let vlan_id_116_128 = &x[116..128] in (let local_vlan = (vlan_id_116_128 ~ 0x8 + vlan_id_116_128 ~ 0x822) in (let eth_type_128_144 = &x[128..144] in (let payload = eth_type_128_144 ~ 0x0800 in (let main = (((mac_dst_0_48 ~ 0xFFBFFFFFFFFF ; tpid_96_112 ~ 0xC100) ; (local_vlan)) ; eth_type_128_144 ~ 0x0800) in main)))))))))",
+      "input_tokens": 1151,
+      "output_tokens": 263,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "filter-vlan-broadcast/chain-04/order-5",
+      "language": "netpackat",
+      "input_sha256": "c10f645a5db63934c11db19d35160862f981d10638102acf8f8f5e6a4aa89001",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFBFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0xC100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 8 + vlan_id ~ 2082 in\nlet payload : TaggedEthernet = eth_type ~ 0x0800 in\nlet main : TaggedEthernet = (broadcast ; tagged ; local_vlan ; payload) + (mac_dst ~ 0x000000000000 ; tpid ~ 0x8100 ; vlan_id ~ 12 ; eth_type ~ 0x0806) + (mac_dst ~ 0x000000000000 ; tpid ~ 0x8100 ; vlan_id ~ 34 ; eth_type ~ 0x0800) in\nmain",
+      "patch": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFBFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0xC100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 8 + vlan_id ~ 2082 in\nlet payload : TaggedEthernet = eth_type ~ 0x0800 in\nlet main : TaggedEthernet = (broadcast ; tagged ; local_vlan ; payload) + (mac_dst ~ 0x000000000000 ; tpid ~ 0x8100 ; vlan_id ~ 12 ; eth_type ~ 0x0806) + (mac_dst ~ 0x000000000000 ; tpid ~ 0x8100 ; vlan_id ~ 34 ; eth_type ~ 0x0800) in\nmain",
+      "input_tokens": 880,
+      "output_tokens": 263,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-vlan-broadcast/chain-04/order-5",
+      "language": "netkat",
+      "input_sha256": "3789976a5fd48a7a300a21bd0e5d700bda0ac207c633568a34360988343bb73c",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let mac_dst_0_48 = &x[0..48] in\n(let tpid_96_112 = &x[96..112] in\n(let vlan_id_116_128 = &x[116..128] in\n(let eth_type_128_144 = &x[128..144] in\n(let main = (((mac_dst_0_48 ~ 0xFFBFFFFFFFFF ; tpid_96_112 ~ 0x8100) ; (vlan_id_116_128 ~ 0x0C + vlan_id_116_128 ~ 0x22)) ; (eth_type_128_144 ~ 0x0806 + eth_type_128_144 ~ 0x0800)) in main)))))",
+      "patch": "(let mac_dst_0_48 = &x[0..48] in\n(let tpid_96_112 = &x[96..112] in\n(let vlan_id_116_128 = &x[116..128] in\n(let eth_type_128_144 = &x[128..144] in\n(let main = (((mac_dst_0_48 ~ 0xFFBFFFFFFFFF ; tpid_96_112 ~ 0x8100) ; (vlan_id_116_128 ~ 0x0C + vlan_id_116_128 ~ 0x22)) ; (eth_type_128_144 ~ 0x0806 + eth_type_128_144 ~ 0x0800)) in main)))))",
+      "input_tokens": 1151,
+      "output_tokens": 210,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "filter-vlan-broadcast/chain-04/order-5",
+      "language": "netpackat",
+      "input_sha256": "c10f645a5db63934c11db19d35160862f981d10638102acf8f8f5e6a4aa89001",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFFFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 12 + vlan_id ~ 34 in\nlet payload : TaggedEthernet = eth_type ~ 0x0806 + eth_type ~ 0x0800 in\nlet main : TaggedEthernet = broadcast ; tagged ; local_vlan ; payload in\nmain",
+      "patch": "packet TaggedEthernet {\n  mac_dst: bits[48]\n  mac_src: bits[48]\n  tpid: bits[16]\n  priority_and_dei: bits[4]\n  vlan_id: bits[12]\n  eth_type: bits[16]\n} in\nlet broadcast : TaggedEthernet = mac_dst ~ 0xFFFFFFFFFFFF in\nlet tagged : TaggedEthernet = tpid ~ 0x8100 in\nlet local_vlan : TaggedEthernet = vlan_id ~ 12 + vlan_id ~ 34 in\nlet payload : TaggedEthernet = eth_type ~ 0x0806 + eth_type ~ 0x0800 in\nlet main : TaggedEthernet = broadcast ; tagged ; local_vlan ; payload in\nmain",
+      "input_tokens": 880,
+      "output_tokens": 170,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": true,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    }
+  ]
+}

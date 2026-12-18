@@ -1,0 +1,188 @@
+{
+  "id": "acl-tenant-isolation/chain-01/order-4",
+  "seed": "acl-tenant-isolation",
+  "chain": 1,
+  "order": 4,
+  "parent_id": "acl-tenant-isolation/chain-01/order-3",
+  "mutations": [
+    {
+      "detail": {
+        "Decimal": "3"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 3,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    },
+    {
+      "detail": {
+        "Decimal": "9"
+      },
+      "kind": "ReplaceConstant",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Left"
+        },
+        {
+          "Branch": "Left"
+        }
+      ]
+    },
+    {
+      "kind": "RemoveGuard",
+      "let_index": 0,
+      "policy_path": [
+        {
+          "Branch": "Right"
+        }
+      ]
+    }
+  ],
+  "specification": "The fabric records a source zone, a destination zone and a service ID.\nAllow all services within zone 1 and within zone 2. Either zone may also\nreach services 3 and 7 in shared zone 9. Drop all other traffic, including\ndirect traffic between zones 1 and 2. Do not modify accepted packets.",
+  "correct": {
+    "netkat": "(let source_zone_0_8 = &x[0..8] in (let destination_zone_8_16 = &x[8..16] in (let same_tenant = ((source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 1) + (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 2)) in (let tenant = (source_zone_0_8 ~ 1 + source_zone_0_8 ~ 2) in (let service_id_16_24 = &x[16..24] in (let shared = (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7)) in (let main = (((source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 1) + (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 2)) + ((source_zone_0_8 ~ 1 + source_zone_0_8 ~ 2) ; (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7)))) in main)))))))",
+    "netpackat": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = source_zone ~ 1 ; destination_zone ~ 1 + source_zone ~ 2 ; destination_zone ~ 2 in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7) in\nlet main : Fabric = same_tenant + tenant ; shared in\nmain"
+  },
+  "buggy": {
+    "netkat": "(let source_zone_0_8 = &x[0..8] in (let destination_zone_8_16 = &x[8..16] in (let same_tenant = ((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) in (let tenant = (source_zone_0_8 ~ 1 + source_zone_0_8 ~ 2) in (let service_id_16_24 = &x[16..24] in (let shared = (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7)) in (let main = (((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) + (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7))) in main)))))))",
+    "netpackat": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = source_zone ~ 9 ; destination_zone ~ 3 + destination_zone ~ 2 in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7) in\nlet main : Fabric = same_tenant + shared in\nmain"
+  },
+  "responses": [
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-tenant-isolation/chain-01/order-4",
+      "language": "netkat",
+      "input_sha256": "1407e525d840d81a1a815b2df8cf20d8d980ca7a49a9064d352a9515f3f91d18",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let source_zone_0_8 = &x[0..8] in (let destination_zone_8_16 = &x[8..16] in (let same_tenant = ((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) in (let tenant = (source_zone_0_8 ~ 1 + source_zone_0_8 ~ 2) in (let service_id_16_24 = &x[16..24] in (let shared = (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7)) in (let main = (((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) + (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7))) in main)))))))",
+      "patch": "(let source_zone_0_8 = &x[0..8] in (let destination_zone_8_16 = &x[8..16] in (let same_tenant = ((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) in (let tenant = (source_zone_0_8 ~ 1 + source_zone_0_8 ~ 2) in (let service_id_16_24 = &x[16..24] in (let shared = (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7)) in (let main = (((source_zone_0_8 ~ 0x9 ; destination_zone_8_16 ~ 3) + destination_zone_8_16 ~ 2) + (destination_zone_8_16 ~ 0x9 ; (service_id_16_24 ~ 3 + service_id_16_24 ~ 7))) in main)))))))",
+      "input_tokens": 1094,
+      "output_tokens": 254,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "6935eafbcec36e2ca8097783934886851e2458ddb78609799e9999fa62a0c6f7",
+      "id": "acl-tenant-isolation/chain-01/order-4",
+      "language": "netpackat",
+      "input_sha256": "1d742a1d7d2f5794f1ae7c5e7c789036075f58db655c7abb27fbf994a3ebc855",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = source_zone ~ 9 ; destination_zone ~ 3 + destination_zone ~ 2 in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7) in\nlet main : Fabric = same_tenant + shared in\nmain",
+      "patch": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = source_zone ~ 9 ; destination_zone ~ 3 + destination_zone ~ 2 in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7) in\nlet main : Fabric = same_tenant + shared in\nmain",
+      "input_tokens": 816,
+      "output_tokens": 114,
+      "finish": "stop",
+      "source_file": "qwen-1.5b-3shot-6935eafbcec3.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "same_as_buggy"
+      },
+      "semantic_match": false
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-tenant-isolation/chain-01/order-4",
+      "language": "netkat",
+      "input_sha256": "1407e525d840d81a1a815b2df8cf20d8d980ca7a49a9064d352a9515f3f91d18",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "(let source_zone_0_8 = &x[0..8] in\n(let destination_zone_8_16 = &x[8..16] in\n(let service_id_16_24 = &x[16..24] in\n(let main = \n    ((source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 1) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 2) +\n     (source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 3) +\n     (source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 7) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 3) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 7))\n    in main))))",
+      "patch": "(let source_zone_0_8 = &x[0..8] in\n(let destination_zone_8_16 = &x[8..16] in\n(let service_id_16_24 = &x[16..24] in\n(let main = \n    ((source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 1) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 2) +\n     (source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 3) +\n     (source_zone_0_8 ~ 1 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 7) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 3) +\n     (source_zone_0_8 ~ 2 ; destination_zone_8_16 ~ 9 ; service_id_16_24 ~ 7))\n    in main))))",
+      "input_tokens": 1094,
+      "output_tokens": 257,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "equivalent"
+      },
+      "semantic_match": true
+    },
+    {
+      "backend": "hf",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+      "requested_device": "cuda",
+      "max_new_tokens": 1024,
+      "batch_size": 8,
+      "dtype": "bfloat16",
+      "shots": 3,
+      "run": "325d16564173e3a971756e3e99b9ac9cf382a51666bf1965119fbacdb9a9852d",
+      "id": "acl-tenant-isolation/chain-01/order-4",
+      "language": "netpackat",
+      "input_sha256": "1d742a1d7d2f5794f1ae7c5e7c789036075f58db655c7abb27fbf994a3ebc855",
+      "device": "cuda",
+      "versions": {
+        "torch": "2.10.0+cu126",
+        "transformers": "4.57.3"
+      },
+      "raw": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = (source_zone ~ 9 ; destination_zone ~ 3) + (source_zone ~ 9 ; destination_zone ~ 2) in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = (destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7)) in\nlet main : Fabric = tenant + shared in\nmain",
+      "patch": "packet Fabric {\n  source_zone: bits[8]\n  destination_zone: bits[8]\n  service_id: bits[8]\n} in\nlet same_tenant : Fabric = (source_zone ~ 9 ; destination_zone ~ 3) + (source_zone ~ 9 ; destination_zone ~ 2) in\nlet tenant : Fabric = source_zone ~ 1 + source_zone ~ 2 in\nlet shared : Fabric = (destination_zone ~ 9 ; (service_id ~ 3 + service_id ~ 7)) in\nlet main : Fabric = tenant + shared in\nmain",
+      "input_tokens": 816,
+      "output_tokens": 123,
+      "finish": "stop",
+      "source_file": "qwen-7b-3shot-325d16564173.jsonl",
+      "exact_match": false,
+      "verification": {
+        "status": "different"
+      },
+      "semantic_match": false
+    }
+  ]
+}

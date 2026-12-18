@@ -1,0 +1,19 @@
+packet Switch {
+  ingress: bits[8]
+  egress: bits[8]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  dscp: bits[6]
+  ecn: bits[2]
+  before_protocol: bits[56]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+let realtime : IPv4 = dscp ~ 42 + dscp ~ 35 in
+let expedited : Switch<IPv4> = realtime as Switch<IPv4> ; egress := 1 in
+let standard : Switch<IPv4> = !realtime as Switch<IPv4> ; egress := 9 in
+let main : Switch<IPv4> = ingress ~ 1 ; expedited in
+main

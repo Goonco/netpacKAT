@@ -1,0 +1,33 @@
+packet Ethernet {
+  macs: bits[96]
+  eth_type: bits[16]
+} in
+packet IPv4 {
+  version_ihl: bits[8]
+  before_protocol: bits[64]
+  protocol: bits[8]
+  checksum: bits[16]
+  ip_src: ip4_addr
+  ip_dst: ip4_addr
+} in
+packet ICMP {
+  icmp_type: bits[8]
+  icmp_code: bits[8]
+  icmp_checksum: bits[16]
+} in
+packet IPv6 {
+  version_traffic_flow: bits[32]
+  payload_length: bits[16]
+  next_header: bits[8]
+  hop_limit: bits[8]
+  addresses: bits[256]
+} in
+packet ICMPv6 {
+  icmp6_type: bits[8]
+  icmp6_code: bits[8]
+  icmp6_checksum: bits[16]
+} in
+let echo4 : Ethernet<IPv4<ICMP>> = eth_type ~ 0x0A00 ; version_ihl ~ 0x45 ; protocol ~ 5 ; icmp_type ~ 8 ; icmp_code ~ 0 in
+let echo6 : Ethernet<IPv6<ICMPv6>> = eth_type ~ 0x86DD ; next_header ~ 186 ; icmp6_type ~ 128 ; icmp6_code ~ 0 in
+let main : Ethernet<IPv4<ICMP>> & Ethernet<IPv6<ICMPv6>> = echo4 + echo6 in
+main

@@ -1,0 +1,124 @@
+% !TeX root = ../main.tex
+\section{Experimental Setup}
+\label{sec:experimental-setup}
+
+\subsection{Dataset}
+
+We use 20 seed policies, four from each of the five categories in Table~\ref{tab:dataset}. For each seed, we generate five chains of five cumulative mutations each. At every step, we record the mutated policy in both NetPacKAT and NetKAT. The dataset contains 500 paired repair cases (1,000 input programs), with 100 pairs at each mutation order from 1 to 5.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+		\toprule
+		Category                  & Seeds & Chains & Pairs \\
+		\midrule
+		Packet filtering          & 4 & 20 & 100 \\
+		Access control            & 4 & 20 & 100 \\
+		Routing                   & 4 & 20 & 100 \\
+		Header rewriting          & 4 & 20 & 100 \\
+		Multi-protocol processing & 4 & 20 & 100 \\
+		\midrule
+		\textbf{Total} & \textbf{20} & \textbf{100} & \textbf{500} \\
+		\bottomrule
+	\end{tabular*}
+	\caption{Evaluation dataset by network policy category.}
+	\label{tab:dataset}
+\end{table}
+
+To measure how often each operator occurs, we count only the new mutation introduced at each step of a chain. Constant replacements account for 69.2\% of the 500 mutations (Figure~\ref{fig:mutation-operators}).
+
+\begin{figure}[htbp]
+	\centering
+	\definecolor{constant}{HTML}{354DA1}
+	\definecolor{guard}{HTML}{168579}
+	\definecolor{branch}{HTML}{EDB855}
+	\begin{tikzpicture}[font=\small, inner sep=0pt]
+		% The 100 chains contribute 500 edits in total.
+		\foreach \operator/\freq/\sliceColor/\angle/\y [
+			evaluate=\freq as \finish using \start + \freq/500*360,
+			remember=\finish as \start (initially 80)
+		] in {
+				Constant replacement/346/constant/-51/-1.12,
+				Guard removal/103/guard/0/0,
+				Branch removal/51/branch/57/1.12}{
+				\filldraw[fill=\sliceColor, draw=white, line width=0.8pt]
+				(0,0) -- (\start:1.55)
+				arc[start angle=\start, end angle=\finish, radius=1.55] -- cycle;
+				\pgfmathsetmacro{\share}{\freq/500*100}
+				\draw[black!65, thin] (\angle:1.55) -- (1.78,\y) -- (2.02,\y);
+				\node[anchor=west, align=left] at (2.15,\y)
+				{\operator\\[1pt]\textbf{\freq\ (\pgfmathprintnumber[fixed,precision=1]{\share}\%)}};
+			}
+	\end{tikzpicture}
+	\caption{Mutation operators across the 100 chains.}
+	\label{fig:mutation-operators}
+\end{figure}
+
+\subsection{Models and Inference Settings}
+
+We evaluate the 1.5B, 7B, and 14B variants of Qwen2.5-Coder-Instruct to examine how the difference in repair performance between NetKAT and NetPacKAT varies with model size. For each size, we use the same checkpoint across both languages and both prompting conditions.
+
+We run inference on the Great Lakes cluster using the settings in Table~\ref{tab:inference-config}. Each model generates one response per input program under zero-shot prompting and one under three-shot prompting. Across 500 pairs, two languages, three model sizes, and two prompting conditions, we collect 6,000 responses.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
+		\toprule
+		Setting                   & Value \\
+		\midrule
+		Hugging Face Transformers & 4.57.3 \\
+		PyTorch                   & 2.10.0+cu126 \\
+		Device                    & CUDA GPU \\
+		Precision                 & BF16 \\
+		Batch size                & 8 \\
+		Maximum new tokens        & 1,024 \\
+		Responses per prompt      & 1 \\
+		\bottomrule
+	\end{tabular*}
+	\caption{Inference configuration for all three models.}
+	\label{tab:inference-config}
+\end{table}
+
+\subsection{Prompt Design}
+
+Both languages share the same repair instructions and a description of the policy operators, followed by a language-specific syntax guide. We ask the model to return only the complete repaired program in the input language.
+
+Under zero-shot prompting, the model receives a natural-language specification and a mutated policy. Under three-shot prompting, we additionally provide three synthetic repair examples, one for each mutation operator. We construct these examples independently of the evaluation set and use equivalent examples in both languages.
+
+As shown in Table~\ref{tab:prompt-length}, NetPacKAT prompts contain 24.4\% fewer tokens on average than NetKAT prompts under both prompting conditions.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+		\toprule
+		Prompting condition & NetKAT & NetPacKAT \\
+		\midrule
+		Zero-shot  & 654.7   & 494.6 \\
+		Three-shot & 1,252.7 & 946.6 \\
+		\bottomrule
+	\end{tabular*}
+	\caption{Average prompt length in tokens. Each cell covers 500 cases across three model sizes (1,500 requests).}
+	\label{tab:prompt-length}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+Our primary metric is the \textit{verified repair rate} (VRR). For each model and prompting condition, we compute this rate for language $L$ as
+\begin{equation}
+	\mathrm{VRR}_{L} = \frac{1}{N}\sum_{i=1}^{N} v_{i,L},
+	\label{eq:vrr}
+\end{equation}
+where $v_{i,L}=1$ if KATch\textsuperscript{2} verifies that the repair for case $i$ is semantically equivalent to the reference policy, and $v_{i,L}=0$ otherwise. Invalid outputs count as failures and remain in the denominator. We use $N=500$ for the full dataset and $N=100$ for each mutation order.
+
+We compare the two languages on the same $N$ cases. The paired difference in percentage points is
+\begin{equation}
+	\Delta = 100\bigl(\mathrm{VRR}_{\mathrm{NetPacKAT}}
+	- \mathrm{VRR}_{\mathrm{NetKAT}}\bigr).
+	\label{eq:vrr-difference}
+\end{equation}
+A positive $\Delta$ favors NetPacKAT.
+
+Our secondary metric is the \textit{exact match rate}. We remove a single Markdown code fence if it encloses the entire response and trim surrounding whitespace from both the repair and the reference. We then compute the fraction of the $N$ repairs that match the reference in the same language character for character. Subtracting this rate from VRR gives the fraction of all responses that are semantically correct but differ from the reference in source text.

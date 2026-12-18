@@ -1,0 +1,53 @@
+% !TeX root = ../main.tex
+\section{Background}
+\label{sec:background}
+
+\subsection{NetKAT}
+
+NetKAT policies describe how a network processes packets. A field test (\verb|f ~ v|) accepts packets whose field \verb|f| matches the value \verb|v|, while an assignment (\verb|f := v|) updates the field. Programmers can combine these operations through sequential composition (\verb|;|) and union (\verb|+|).
+
+Consider a policy that accepts only IPv4 packets destined for \texttt{10.0.0.1} on an untagged Ethernet link. In the NetKAT syntax supported by KATch\textsuperscript{2}, the policy can be written as follows.
+
+\begin{codeblock}
+	\begin{verbatim}
+let eth_type = &x[96..112] in
+let ip_dst   = &x[240..272] in
+
+let main =
+  eth_type ~ 0x0800;
+  ip_dst ~ 10.0.0.1
+in main
+\end{verbatim}
+\end{codeblock}
+
+The first test checks whether the Ethernet frame carries an IPv4 packet, and the second checks its destination address. Although the field names describe what each test examines, the programmer must determine their absolute bit offsets from the packet layout.
+
+\subsection{NetPacKAT}
+
+NetPacKAT extends NetKAT with packet declarations and policy type annotations. Using these constructs, we can express the same filtering policy directly in terms of Ethernet and IPv4 headers.
+
+\begin{codeblock}
+	\begin{verbatim}
+packet Ethernet {
+  macs: bits[96]
+  eth_type: bits[16]
+} in
+
+packet IPv4 {
+  before_dst: bits[128]
+  ip_dst: ip4_addr
+} in
+
+let host : IPv4 =
+  ip_dst ~ 10.0.0.1 in
+
+let main : Ethernet<IPv4> =
+  eth_type ~ 0x0800;
+  (host as Ethernet<IPv4>)
+in main
+\end{verbatim}
+\end{codeblock}
+
+The type \texttt{Ethernet<IPv4>} indicates that an IPv4 header follows an Ethernet header. The policy \texttt{host} checks the destination address relative to the beginning of the IPv4 header. The \texttt{as} operator allows this policy to be reused within the enclosing Ethernet frame.
+
+In this example, the Ethernet header occupies 112 bits, and the destination address begins 128 bits into the IPv4 header. The NetPacKAT transpiler therefore computes the starting offset of \texttt{ip\_dst} as $112 + 128 = 240$, producing the same bit range \texttt{[240..272]} as in the original NetKAT policy.

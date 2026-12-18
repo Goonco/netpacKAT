@@ -1,0 +1,7 @@
+\section{Introduction}
+
+NetKAT is a domain-specific language for expressing and reasoning about network policies \citep{anderson2014netkat}. Its algebraic semantics support reachability and isolation checks through symbolic verifiers such as KATch \citep{moeller2024katch}. However, a Boolean query result alone does not identify the policy fragment responsible for a violation. Developers must still trace how packet filters, field updates, and policy composition produce unexpected behavior.
+
+LLMs have been studied for static bug detection \citep{mohajer2024static}. However, applying them to NetKAT may be challenging because models may have limited familiarity with its domain-specific semantics, while ordinary NetKAT policies leave protocol-dependent field relationships and application-specific invariants implicit. We will therefore implement Typed NetKAT, a typed extension of NetKAT with packet schemas, value refinements, and policy input/output contracts. Using this implementation, we will evaluate whether and to what extent explicit type information improves LLMs' ability to detect reachability bugs.
+
+As a first step toward LLM-assisted policy diagnosis, we test whether these annotations improve reachability-violation detection. We randomly mutate policies with verified query answers and use a symbolic verifier to label answer-changing mutations. The same LLM evaluates each mutant with and without annotations. Labels depend on query outcomes, so a type inconsistency alone does not establish a reachability bug.
